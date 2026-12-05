@@ -5,7 +5,7 @@ const router = useRouter()
 const unread = ref(0)
 
 const links = [
-  { to: '/', label: '星野', hint: '01' },
+  { to: '/', label: '首页', hint: '01' },
   { to: '/explore', label: '发现', hint: '02' },
   { to: '/forum', label: '论坛', hint: '03' },
   { to: '/notifications', label: '信号', hint: '04' }
@@ -40,8 +40,8 @@ async function logout() {
       <NuxtLink to="/" class="group flex items-center gap-2.5 shrink-0">
         <StarMark :size="32" />
         <span class="leading-none">
-          <span class="block text-[15px] font-semibold tracking-[.14em]">FUZZSTAR</span>
-          <span class="block mt-1 text-[9px] tracking-[.32em] muted">OBSERVATORY</span>
+          <span class="block text-[15px] font-semibold tracking-[.14em]">星绒社区</span>
+          <span class="block mt-1 text-[9px] tracking-[.32em] muted">XINGRONG COMMUNITY</span>
         </span>
       </NuxtLink>
 
@@ -69,7 +69,7 @@ async function logout() {
 
       <NuxtLink to="/explore" class="hidden lg:flex items-center gap-2 chip hover:border-[var(--hair-strong)] tactile">
         <UIcon name="i-lucide-search" class="h-3.5 w-3.5" />
-        <span>搜索星野</span>
+        <span>搜索社区</span>
         <kbd class="ml-4 font-mono text-[9px] opacity-60">/</kbd>
       </NuxtLink>
 
@@ -96,7 +96,7 @@ async function logout() {
       <template v-else>
         <NuxtLink to="/login" class="hidden sm:block text-xs muted hover:text-[var(--paper)]">登录</NuxtLink>
         <NuxtLink to="/register">
-          <UButton size="sm" variant="outline" color="primary" class="!rounded-full">加入星野</UButton>
+          <UButton size="sm" variant="outline" color="primary" class="!rounded-full">加入社区</UButton>
         </NuxtLink>
       </template>
     </div>

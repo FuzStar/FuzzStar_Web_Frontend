@@ -65,7 +65,7 @@ onMounted(() => { auth.hydrate(); load() })
       <div>
         <div class="eyebrow">SIGNALS / 信号中心</div>
         <h1 class="display mt-3 text-5xl">收到的<span class="display-italic">回声</span></h1>
-        <p class="mt-3 text-xs muted">有人回应了你，或者星野有话要说。</p>
+        <p class="mt-3 text-xs muted">有人回应了你，或者社区有话要说。</p>
       </div>
       <div class="flex gap-2">
         <button
@@ -105,7 +105,7 @@ onMounted(() => { auth.hydrate(); load() })
           <span v-if="!n.read" class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--amber)] shadow-[0_0_8px_var(--amber)]" />
         </NuxtLink>
         <div v-if="!visible.length" class="ink-panel px-6 py-16 text-center text-xs muted">
-          星野安静得像没人的夜里。暂时没有回声。
+          社区暂时安静。还没有新的回声。
         </div>
         <div v-if="demoMode" class="pt-4 text-center"><span class="chip chip--amber">演示数据</span></div>
       </template>

@@ -86,16 +86,16 @@ onMounted(async () => {
 
 <template>
   <div class="admin-shell">
-    <div v-if="sidebarOpen" class="admin-scrim lg:hidden" @click="sidebarOpen = false" />
+    <div v-if="sidebarOpen" class="admin-scrim md:hidden" @click="sidebarOpen = false" />
 
     <aside class="admin-sidebar" :class="sidebarOpen ? 'admin-sidebar--open' : ''">
       <div class="admin-brand">
         <StarMark :size="30" />
         <div>
-          <div class="text-[13px] font-semibold tracking-[.16em] text-[var(--paper)]">FUZZSTAR</div>
+          <div class="text-[13px] font-semibold tracking-[.16em] text-[var(--paper)]">星绒社区</div>
           <div class="mt-1 text-[9px] tracking-[.3em] muted">CONTROL CENTER</div>
         </div>
-        <button class="ml-auto lg:hidden" aria-label="关闭菜单" @click="sidebarOpen = false">
+        <button class="ml-auto md:hidden" aria-label="关闭菜单" @click="sidebarOpen = false">
           <UIcon name="i-lucide-x" class="h-4 w-4 muted" />
         </button>
       </div>
@@ -125,7 +125,7 @@ onMounted(async () => {
         </div>
         <NuxtLink to="/" class="mt-3 flex items-center gap-2 text-[11px] muted hover:text-[var(--paper)]">
           <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" />
-          返回星野前台
+          返回社区前台
         </NuxtLink>
       </div>
     </aside>
@@ -133,7 +133,7 @@ onMounted(async () => {
     <div class="admin-main">
       <header class="admin-topbar">
         <div class="flex min-w-0 items-center gap-3">
-          <button class="lg:hidden" aria-label="打开菜单" @click="sidebarOpen = true">
+          <button class="md:hidden" aria-label="打开菜单" @click="sidebarOpen = true">
             <UIcon name="i-lucide-menu" class="h-5 w-5" />
           </button>
           <div class="hidden items-center gap-2 text-[11px] muted sm:flex">

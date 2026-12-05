@@ -37,7 +37,7 @@ export const demoTopics: TopicSummary[] = [
 ]
 
 export const demoNotifications: NotificationView[] = [
-  { id: 1, type: 'system', content: '欢迎来到 FuzzStar，先去兽设工坊打个招呼吧。', link: null, read: false, createdAt: '2026-12-05T11:00:00' },
+  { id: 1, type: 'system', content: '欢迎来到星绒社区，先去兽设工坊打个招呼吧。', link: null, read: false, createdAt: '2026-12-05T11:00:00' },
   { id: 2, type: 'reply', content: '苔原狐 回复了你的主题《尾巴渐层的几种画法》', link: '/forum/topic/9001', read: false, createdAt: '2026-12-05T08:30:00' },
   { id: 3, type: 'like', content: '墨狼 赞了你的动态', link: '/u/102', read: true, createdAt: '2026-12-04T19:00:00' }
 ]

@@ -68,12 +68,12 @@ onMounted(() => auth.hydrate())
 <template>
   <div class="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
     <div class="hidden lg:block">
-      <div class="eyebrow">GATEWAY / 星野入口</div>
+      <div class="eyebrow">GATEWAY / 社区入口</div>
       <h1 class="display mt-4 text-[clamp(2.8rem,5vw,4.6rem)] leading-[1.05]">
         确认身份，<br>然后<span class="display-italic">发光</span>。
       </h1>
       <p class="mt-6 max-w-sm text-xs leading-7 muted">
-        账号是你在这片星野的坐标。登录后可以发出动态、参与讨论、管理自己的兽设档案。
+        账号是你在星绒社区的坐标。登录后可以发布动态、参与讨论、管理自己的兽设档案。
       </p>
       <div class="mt-10 h-px w-40 bg-gradient-to-r from-[var(--violet)] to-transparent" />
       <div class="mt-6 font-mono text-[10px] tracking-[.3em] muted">AUTH · RS256 · OIDC READY</div>
@@ -96,7 +96,7 @@ onMounted(() => auth.hydrate())
       <form class="mt-8 space-y-5" @submit.prevent="submit">
         <div>
           <label class="mb-2 block text-[11px] muted">{{ mode === 'login' ? '用户名 / 邮箱 / 手机号' : '用户名' }}</label>
-          <input v-model="form.account" required autocomplete="username" placeholder="你的星野坐标"
+          <input v-model="form.account" required autocomplete="username" placeholder="你的社区坐标"
             class="w-full rounded-xl border hairline bg-black/20 px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
         </div>
 
@@ -129,7 +129,7 @@ onMounted(() => auth.hydrate())
         </template>
 
         <UButton type="submit" size="lg" block :loading="busy">
-          {{ mode === 'login' ? '进入星野' : '创建坐标' }}
+          {{ mode === 'login' ? '进入社区' : '创建坐标' }}
           <UIcon name="i-lucide-arrow-right" class="h-4 w-4" />
         </UButton>
       </form>

@@ -70,7 +70,7 @@ onMounted(() => { auth.hydrate(); load() })
 <template>
   <div class="mx-auto max-w-3xl">
     <NuxtLink to="/" class="mb-8 inline-flex items-center gap-2 text-[11px] muted hover:text-[var(--paper)]">
-      <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" /> 返回星野
+      <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" /> 返回社区
     </NuxtLink>
 
     <div v-if="loading" class="h-80 animate-pulse rounded-2xl bg-white/[.03]" />

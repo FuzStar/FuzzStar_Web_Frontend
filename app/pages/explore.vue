@@ -95,7 +95,7 @@ onMounted(() => { auth.hydrate(); if (q.value) search() })
           class="h-14 w-full rounded-[18px_4px_18px_18px] border hairline bg-white/[.035] pl-12 pr-4 text-sm outline-none transition-colors focus:border-[var(--violet)]/60"
         >
       </div>
-      <UButton type="submit" size="lg" :loading="loading">扫描星野</UButton>
+      <UButton type="submit" size="lg" :loading="loading">搜索社区</UButton>
     </form>
 
     <div class="mt-6 flex flex-wrap items-center gap-2">

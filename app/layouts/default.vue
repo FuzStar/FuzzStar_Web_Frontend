@@ -10,7 +10,7 @@ const year = new Date().getFullYear()
     <div class="pointer-events-none fixed left-5 top-1/2 z-0 hidden -translate-y-1/2 2xl:block">
       <div class="flex flex-col items-center gap-4 opacity-45">
         <span class="h-16 w-px bg-gradient-to-b from-transparent to-[var(--violet)]" />
-        <span class="[writing-mode:vertical-rl] text-[9px] tracking-[.42em] muted">OBSERVATORY · 35°N</span>
+        <span class="[writing-mode:vertical-rl] text-[9px] tracking-[.42em] muted">XINGRONG · 35°N</span>
         <span class="h-16 w-px bg-gradient-to-t from-transparent to-[var(--amber)]" />
         <span class="dot pulse-soft" />
       </div>
@@ -27,16 +27,16 @@ const year = new Date().getFullYear()
           <div>
             <div class="flex items-center gap-2">
               <StarMark :size="26" />
-              <span class="text-sm font-semibold tracking-[.18em]">FUZZSTAR</span>
+              <span class="text-sm font-semibold tracking-[.18em]">星绒社区</span>
             </div>
             <p class="mt-4 max-w-xs text-xs leading-6 muted">
-              一座给同频毛色的星野。在这里，兽设、日常与讨论都拥有自己的轨道。
+              一座给同频毛色的星绒小镇。在这里，兽设、日常与讨论都拥有自己的角落。
             </p>
           </div>
           <div>
             <div class="eyebrow mb-4">导航</div>
             <div class="flex flex-col gap-2.5 text-xs muted">
-              <NuxtLink to="/" class="hover:text-[var(--paper)]">星野首页</NuxtLink>
+              <NuxtLink to="/" class="hover:text-[var(--paper)]">社区首页</NuxtLink>
               <NuxtLink to="/explore" class="hover:text-[var(--paper)]">发现与搜索</NuxtLink>
               <NuxtLink to="/forum" class="hover:text-[var(--paper)]">论坛版区</NuxtLink>
               <NuxtLink to="/admin" class="hover:text-[var(--paper)]">治理台</NuxtLink>
@@ -63,7 +63,7 @@ const year = new Date().getFullYear()
           </div>
         </div>
         <div class="mt-12 flex flex-wrap justify-between gap-3 border-t hairline pt-6 text-[10px] muted">
-          <span>© {{ year }} FuzzStar Observatory</span>
+          <span>© {{ year }} 星绒社区</span>
           <span class="font-mono tracking-widest">MADE FOR THE ONES WHO GLOW</span>
         </div>
       </div>

@@ -1,4 +1,4 @@
-/** 相对时间：星野里只说「刚刚 / 几分钟前」，精确时间放 title */
+/** 相对时间：社区里只说「刚刚 / 几分钟前」，精确时间放 title */
 export function relativeTime(value?: string | null): string {
   if (!value) return '—'
   const t = new Date(value.replace(' ', 'T')).getTime()

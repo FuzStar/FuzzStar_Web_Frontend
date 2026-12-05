@@ -214,7 +214,7 @@ onMounted(load)
           </div>
           <div>
             <label class="admin-form-label">应用名称</label>
-            <input v-model="createForm.clientName" class="admin-form-input" placeholder="例如：星野移动端">
+            <input v-model="createForm.clientName" class="admin-form-input" placeholder="例如：星绒移动端">
           </div>
           <div>
             <label class="admin-form-label">客户端类型</label>

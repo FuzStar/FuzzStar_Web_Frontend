@@ -26,11 +26,11 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'FuzzStar · 同频星野',
+      title: '星绒社区',
       htmlAttrs: { lang: 'zh-CN' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'FuzzStar —— 给同频毛色的一座星野。动态、兽设、论坛与共鸣，都在这里发生。' },
+        { name: 'description', content: '星绒社区 —— 给同频毛色的一个家。动态、兽设、论坛与共鸣，都在这里发生。' },
         { name: 'theme-color', content: '#0b0a14' }
       ]
     }

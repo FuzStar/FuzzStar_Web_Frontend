@@ -83,7 +83,7 @@ onMounted(() => {
       <div>
         <div class="eyebrow">CONSTELLATION / 版区星图</div>
         <h1 class="display mt-3 text-5xl">找到你的<span class="display-italic">轨道</span></h1>
-        <p class="mt-3 text-xs muted">每个版区是一组共同的话题。选择一个，或者先看看全星野的最新轨迹。</p>
+        <p class="mt-3 text-xs muted">每个版区是一组共同的话题。选择一个，或者先看看全站的最新动态。</p>
       </div>
       <UButton @click="showCreate = true">
         <UIcon name="i-lucide-plus" class="h-4 w-4" /> 发起主题

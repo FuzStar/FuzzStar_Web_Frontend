@@ -12,7 +12,7 @@ async function publish() {
   const content = text.value.trim()
   if (!content) return
   if (!auth.isLogged) {
-    toast.add({ title: '先登录再发声', description: '星野需要确认你的身份', color: 'warning' })
+    toast.add({ title: '先登录再发声', description: '星绒社区需要确认你的身份', color: 'warning' })
     return
   }
   busy.value = true
@@ -21,7 +21,7 @@ async function publish() {
     await post('/api/posts', { content, visibility: visibility.value, mediaIds: [] })
     text.value = ''
     emit('created')
-    toast.add({ title: '已发送到星野', color: 'success' })
+    toast.add({ title: '已发布到社区', color: 'success' })
   } catch (error) {
     toast.add({ title: '发布失败', description: (error as Error).message, color: 'error' })
   } finally {
@@ -34,7 +34,7 @@ async function publish() {
   <section class="ink-panel ink-panel--notch px-5 py-5 sm:px-6">
     <div class="flex items-center gap-3">
       <UserBubble :name="auth.me?.username || 'guest'" :nickname="auth.me?.nickname" size="sm" />
-      <span class="text-xs muted">{{ auth.isLogged ? `以 ${auth.displayName} 的身份发出信号` : '登录后即可向星野发出信号' }}</span>
+      <span class="text-xs muted">{{ auth.isLogged ? `以 ${auth.displayName} 的身份发布` : '登录后即可发布内容' }}</span>
       <span class="flex-1" />
       <span class="font-mono text-[10px] muted mono-num">{{ text.length }}/{{ max }}</span>
     </div>

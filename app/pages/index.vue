@@ -115,13 +115,13 @@ onBeforeUnmount(() => {
     <section class="grid items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(380px,.86fr)]">
       <div class="flex flex-col justify-center py-4 drift-in">
         <div class="flex items-center gap-3">
-          <span class="eyebrow">SIGNAL 001 / 同频星野</span>
+          <span class="eyebrow">SIGNAL 001 / 星绒社区</span>
           <span class="h-px w-14 bg-[var(--hair-strong)]" />
           <span class="font-mono text-[10px] muted mono-num">{{ clock }}</span>
         </div>
 
         <h1 class="display mt-7 text-[clamp(2.9rem,6vw,5.4rem)]">
-          在星野里，<br>
+          在星绒，<br>
           遇见<span class="display-italic">同频</span>的<br>
           毛色。
         </h1>
@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
             开始探索 <UIcon name="i-lucide-arrow-right" class="h-4 w-4" />
           </UButton>
           <NuxtLink to="/explore" class="text-xs muted hover:text-[var(--paper)] underline underline-offset-4 decoration-[var(--hair-strong)]">
-            搜索一颗星 →
+            搜索一个人 →
           </NuxtLink>
         </div>
 
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
         <div class="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4">
           <div>
             <div class="eyebrow mb-1">NOW ORBITING</div>
-            <div class="display text-2xl">FuzzStar / 主星野</div>
+            <div class="display text-2xl">星绒社区 / 广场</div>
           </div>
           <div class="chip chip--mint !text-[9px]">点击星图产生脉冲</div>
         </div>
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
           <UButton variant="outline" color="primary" :loading="loading" @click="loadPosts()">继续接收信号</UButton>
         </div>
         <div v-else-if="!posts.length && !loading" class="ink-panel px-6 py-14 text-center muted text-sm">
-          星野暂时安静。成为第一个发出信号的人吧。
+          社区暂时安静。成为第一个发出声音的人吧。
         </div>
       </div>
 
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
               <span class="dot" />
             </div>
           </div>
-          <div class="mt-5 border-t hairline pt-4 text-[10px] muted">他们正在回答星野里的问题。</div>
+          <div class="mt-5 border-t hairline pt-4 text-[10px] muted">他们正在回答社区里的问题。</div>
         </div>
 
         <div class="ink-panel ink-panel--notch px-5 py-6">
