@@ -49,6 +49,7 @@ export interface SectionView {
   sortOrder: number
   topicCount: number
   createdAt: string
+  status: number
 }
 
 export interface TopicSummary {
@@ -159,5 +160,73 @@ export interface ClientView {
   redirectUris: string[]
   scopes: string[]
   pkceRequired: boolean
+  consentRequired: boolean
   enabled: boolean
+  hasSecret: boolean
+  createdAt: string | null
+}
+
+export interface AdminStats {
+  pendingReports: number
+  pendingAppeals: number
+  bannedUsers: number
+  activeMutes: number
+  clients: number
+  sections: number
+  topics: number
+  roles: number
+}
+
+export interface AdminConsole {
+  permissions: string[]
+  stats: AdminStats
+  generatedAt: string
+}
+
+export interface AdminReport {
+  id: number
+  reporterId: number
+  targetType: number
+  targetId: number
+  reason: string
+  description: string
+  status: number
+  handleNote: string | null
+  handledAt: string | null
+  createdAt: string
+}
+
+export interface AdminAppeal {
+  id: number
+  userId: number
+  description: string
+  status: number
+  handleNote: string | null
+  handledAt: string | null
+  createdAt: string
+}
+
+export interface AdminRole {
+  id: number
+  code: string
+  name: string
+  permissions: string[]
+  builtin: boolean
+}
+
+export interface AdminGrant {
+  id: number
+  roleCode: string
+  roleName: string
+  scopeType: number
+  scopeId: number
+  grantedAt: string | null
+}
+
+export interface AdminUserRow {
+  id: number
+  username: string
+  nickname: string
+  status: number
+  createdAt: string | null
 }

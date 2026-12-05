@@ -23,10 +23,10 @@ export const demoPosts: FeedItem[] = [
 ]
 
 export const demoSections: SectionView[] = [
-  { id: 1, name: '星图大厅', description: '新人报到、社区公告与一切从这里开始', sortOrder: 0, topicCount: 128, createdAt: '2026-11-01T00:00:00' },
-  { id: 2, name: '兽设工坊', description: '设定、绘技、配色与委托交流', sortOrder: 1, topicCount: 342, createdAt: '2026-11-01T00:00:00' },
-  { id: 3, name: '绒毛茶室', description: '闲聊、日常与同频交友', sortOrder: 2, topicCount: 517, createdAt: '2026-11-01T00:00:00' },
-  { id: 4, name: '线下兽聚', description: '聚会情报、摊位与同好邀约', sortOrder: 3, topicCount: 89, createdAt: '2026-11-01T00:00:00' }
+  { id: 1, name: '星图大厅', description: '新人报到、社区公告与一切从这里开始', sortOrder: 0, topicCount: 128, createdAt: '2026-11-01T00:00:00', status: 0 },
+  { id: 2, name: '兽设工坊', description: '设定、绘技、配色与委托交流', sortOrder: 1, topicCount: 342, createdAt: '2026-11-01T00:00:00', status: 0 },
+  { id: 3, name: '绒毛茶室', description: '闲聊、日常与同频交友', sortOrder: 2, topicCount: 517, createdAt: '2026-11-01T00:00:00', status: 0 },
+  { id: 4, name: '线下兽聚', description: '聚会情报、摊位与同好邀约', sortOrder: 3, topicCount: 89, createdAt: '2026-11-01T00:00:00', status: 0 }
 ]
 
 export const demoTopics: TopicSummary[] = [
