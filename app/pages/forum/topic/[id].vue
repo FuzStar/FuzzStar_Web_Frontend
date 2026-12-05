@@ -102,8 +102,8 @@ onMounted(() => { auth.hydrate(); load() })
 
 <template>
   <div v-if="loading" class="space-y-4">
-    <div class="h-12 w-2/3 animate-pulse rounded-lg bg-white/[.04]" />
-    <div class="h-64 animate-pulse rounded-2xl bg-white/[.03]" />
+    <div class="h-12 w-2/3 animate-pulse rounded-lg bg-[var(--veil)]" />
+    <div class="h-64 animate-pulse rounded-2xl bg-[var(--veil)]" />
   </div>
 
   <div v-else-if="topic" class="mx-auto max-w-4xl">
@@ -136,7 +136,7 @@ onMounted(() => { auth.hydrate(); load() })
       </div>
 
       <!-- Markdown 原文由前端渲染 -->
-      <div class="prose-star mt-8 text-[14px] leading-[1.95] text-[#e7e0d6]" v-html="html" />
+      <div class="prose-star mt-8 text-[14px] leading-[1.95] text-[var(--paper)]" v-html="html" />
 
       <footer class="mt-10 flex flex-wrap items-center gap-2 border-t hairline pt-6">
         <UButton variant="outline" color="neutral" size="sm" @click="toggleBookmark">
@@ -188,7 +188,7 @@ onMounted(() => { auth.hydrate(); load() })
           <button class="muted hover:text-[var(--paper)]" @click="replyTo = null">取消</button>
         </div>
         <textarea v-model="replyText" rows="4" placeholder="留下你的回应……支持 Markdown 原文。"
-          class="w-full resize-none rounded-xl border hairline bg-black/20 px-4 py-3 text-xs leading-6 outline-none focus:border-[var(--violet)]/60" />
+          class="w-full resize-none rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs leading-6 outline-none focus:border-[var(--violet)]/60" />
         <div class="mt-3 flex justify-end">
           <UButton size="sm" :loading="busy" :disabled="!replyText.trim()" @click="sendReply">发送回复</UButton>
         </div>

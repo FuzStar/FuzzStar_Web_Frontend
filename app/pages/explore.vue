@@ -92,7 +92,7 @@ onMounted(() => { auth.hydrate(); if (q.value) search() })
           v-model="q"
           autofocus
           placeholder="输入关键词，按 Enter 开始扫描……"
-          class="h-14 w-full rounded-[18px_4px_18px_18px] border hairline bg-white/[.035] pl-12 pr-4 text-sm outline-none transition-colors focus:border-[var(--violet)]/60"
+          class="h-14 w-full rounded-[18px_4px_18px_18px] border hairline bg-[var(--veil)] pl-12 pr-4 text-sm outline-none transition-colors focus:border-[var(--violet)]/60"
         >
       </div>
       <UButton type="submit" size="lg" :loading="loading">搜索社区</UButton>

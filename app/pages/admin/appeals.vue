@@ -162,7 +162,7 @@ onMounted(() => load(true))
     <UModal v-model:open="handleOpen" title="复核申诉" :description="current ? `申诉 #${current.id} · 用户 ${current.userId}` : ''">
       <template #body>
         <div class="space-y-4">
-          <div v-if="current" class="rounded-xl border hairline bg-black/20 px-4 py-3 text-[11px] leading-6">{{ current.description }}</div>
+          <div v-if="current" class="rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-[11px] leading-6">{{ current.description }}</div>
           <div class="grid grid-cols-2 gap-2">
             <button
               v-for="opt in [{ v: 1, label: '通过解封', tone: 'chip--mint' }, { v: 2, label: '驳回', tone: 'chip--rose' }]"

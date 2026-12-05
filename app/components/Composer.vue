@@ -44,13 +44,13 @@ async function publish() {
       :maxlength="max"
       rows="3"
       placeholder="此刻看见了什么？写下来，让同频的人听见……"
-      class="mt-4 w-full resize-none rounded-xl border hairline bg-black/20 px-4 py-3 text-[13px] leading-relaxed outline-none transition-colors focus:border-[var(--violet)]/60"
+      class="mt-4 w-full resize-none rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-[13px] leading-relaxed outline-none transition-colors focus:border-[var(--violet)]/60"
     />
 
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <select
         v-model.number="visibility"
-        class="rounded-full border hairline bg-black/20 px-3 py-1.5 text-[11px] outline-none"
+        class="rounded-full border hairline bg-[var(--field)] px-3 py-1.5 text-[11px] outline-none"
       >
         <option :value="0">公开可见</option>
         <option :value="1">仅自己可见</option>

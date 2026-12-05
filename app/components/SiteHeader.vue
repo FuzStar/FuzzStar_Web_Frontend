@@ -35,7 +35,7 @@ async function logout() {
 </script>
 
 <template>
-  <header class="sticky top-0 z-50 border-b hairline bg-[#0b0a14]/82 backdrop-blur-xl">
+  <header class="sticky top-0 z-50 border-b hairline bg-[var(--chrome)] backdrop-blur-xl">
     <div class="mx-auto flex h-[68px] max-w-[1320px] items-center gap-6 px-5 lg:px-8">
       <NuxtLink to="/" class="group flex items-center gap-2.5 shrink-0">
         <StarMark :size="32" />
@@ -73,6 +73,8 @@ async function logout() {
         <kbd class="ml-4 font-mono text-[9px] opacity-60">/</kbd>
       </NuxtLink>
 
+      <ThemeToggle />
+
       <template v-if="auth.isLogged">
         <NuxtLink to="/notifications" class="relative lg:hidden">
           <UIcon name="i-lucide-bell" class="h-5 w-5" />
@@ -107,7 +109,7 @@ async function logout() {
         :key="link.to"
         :to="link.to"
         class="shrink-0 rounded-full px-3 py-1 text-xs"
-        :class="route.path === link.to ? 'bg-white/8 text-[var(--paper)]' : 'muted'"
+        :class="route.path === link.to ? 'bg-[var(--veil-strong)] text-[var(--paper)]' : 'muted'"
       >{{ link.label }}</NuxtLink>
     </nav>
   </header>

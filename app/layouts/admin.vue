@@ -150,6 +150,7 @@ onMounted(async () => {
             <span>搜索全站</span>
             <kbd class="ml-auto font-mono text-[9px] opacity-50">/</kbd>
           </NuxtLink>
+          <ThemeToggle />
           <button class="admin-icon-btn" title="刷新概览" @click="admin.loadConsole(true)">
             <UIcon name="i-lucide-refresh-cw" class="h-4 w-4" :class="admin.loading.value ? 'animate-spin' : ''" />
           </button>
@@ -174,7 +175,7 @@ onMounted(async () => {
 
       <main class="admin-content">
         <div v-if="!ready" class="space-y-3">
-          <div v-for="i in 5" :key="i" class="h-16 animate-pulse rounded-xl bg-white/[.03]" />
+          <div v-for="i in 5" :key="i" class="h-16 animate-pulse rounded-xl bg-[var(--veil)]" />
         </div>
         <div v-else-if="denied" class="admin-panel px-6 py-16 text-center">
           <div class="display text-2xl">权限不足</div>

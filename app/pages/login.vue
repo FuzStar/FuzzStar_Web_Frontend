@@ -97,25 +97,25 @@ onMounted(() => auth.hydrate())
         <div>
           <label class="mb-2 block text-[11px] muted">{{ mode === 'login' ? '用户名 / 邮箱 / 手机号' : '用户名' }}</label>
           <input v-model="form.account" required autocomplete="username" placeholder="你的社区坐标"
-            class="w-full rounded-xl border hairline bg-black/20 px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
+            class="w-full rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
         </div>
 
         <div>
           <label class="mb-2 block text-[11px] muted">密码{{ mode === 'register' ? '（至少 8 位）' : '' }}</label>
           <input v-model="form.password" type="password" required :minlength="mode === 'register' ? 8 : undefined"
             autocomplete="current-password" placeholder="••••••••"
-            class="w-full rounded-xl border hairline bg-black/20 px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
+            class="w-full rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
         </div>
 
         <template v-if="mode === 'register'">
           <div>
             <label class="mb-2 block text-[11px] muted">昵称</label>
-            <input v-model="form.nickname" placeholder="想被怎样称呼？" class="w-full rounded-xl border hairline bg-black/20 px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
+            <input v-model="form.nickname" placeholder="想被怎样称呼？" class="w-full rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
           </div>
           <div>
             <label class="mb-2 block text-[11px] muted">邮箱</label>
             <div class="flex gap-2">
-              <input v-model="form.email" type="email" placeholder="name@example.com" class="min-w-0 flex-1 rounded-xl border hairline bg-black/20 px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
+              <input v-model="form.email" type="email" placeholder="name@example.com" class="min-w-0 flex-1 rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs outline-none focus:border-[var(--violet)]/60">
               <UButton variant="outline" color="primary" :disabled="countdown > 0" @click="sendCode">
                 {{ countdown > 0 ? `${countdown}s` : '验证码' }}
               </UButton>
@@ -123,7 +123,7 @@ onMounted(() => auth.hydrate())
           </div>
           <div>
             <label class="mb-2 block text-[11px] muted">邮箱验证码</label>
-            <input v-model="form.emailCode" placeholder="6 位数字" class="w-full rounded-xl border hairline bg-black/20 px-4 py-3 text-xs tracking-widest outline-none focus:border-[var(--violet)]/60">
+            <input v-model="form.emailCode" placeholder="6 位数字" class="w-full rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs tracking-widest outline-none focus:border-[var(--violet)]/60">
           </div>
           <p v-if="codeSent" class="text-[10px] text-[var(--mint)]">验证码已送达，请查收邮箱。</p>
         </template>

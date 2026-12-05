@@ -73,7 +73,7 @@ onMounted(() => { auth.hydrate(); load() })
       <UIcon name="i-lucide-arrow-left" class="h-3.5 w-3.5" /> 返回社区
     </NuxtLink>
 
-    <div v-if="loading" class="h-80 animate-pulse rounded-2xl bg-white/[.03]" />
+    <div v-if="loading" class="h-80 animate-pulse rounded-2xl bg-[var(--veil)]" />
     <template v-else-if="post">
       <PostCard :post="post" :demo="demoMode" @like="like" @comment="() => {}" @react="() => {}" />
 
@@ -89,7 +89,7 @@ onMounted(() => { auth.hydrate(); load() })
                 <span class="flex-1" />
                 <span class="text-[10px] muted">{{ relativeTime(c.createdAt) }}</span>
               </div>
-              <p class="mt-2 whitespace-pre-wrap text-[12px] leading-6 text-[#e0d8cd]">{{ c.content }}</p>
+              <p class="mt-2 whitespace-pre-wrap text-[12px] leading-6 text-[var(--paper)]">{{ c.content }}</p>
             </div>
           </div>
           <div v-if="!comments.length" class="ink-panel px-6 py-10 text-center text-xs muted">还没有人回应。来说第一句吧。</div>
@@ -97,7 +97,7 @@ onMounted(() => { auth.hydrate(); load() })
 
         <div class="ink-panel mt-6 px-5 py-5">
           <textarea v-model="text" rows="3" placeholder="留下一句回声……"
-            class="w-full resize-none rounded-xl border hairline bg-black/20 px-4 py-3 text-xs leading-6 outline-none focus:border-[var(--violet)]/60" />
+            class="w-full resize-none rounded-xl border hairline bg-[var(--field)] px-4 py-3 text-xs leading-6 outline-none focus:border-[var(--violet)]/60" />
           <div class="mt-3 flex justify-end">
             <UButton size="sm" :loading="busy" :disabled="!text.trim()" @click="sendComment">发送评论</UButton>
           </div>

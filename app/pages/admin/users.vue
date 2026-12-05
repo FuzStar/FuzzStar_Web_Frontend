@@ -202,7 +202,7 @@ onMounted(() => load(true))
     <UModal v-model:open="detailOpen" :title="detail ? `${detail.nickname || detail.username} · 风控详情` : '风控详情'" description="账号状态、令牌生效与禁言记录">
       <template #body>
         <div v-if="detail" class="space-y-5">
-          <div class="flex flex-wrap items-center gap-3 rounded-xl border hairline bg-black/20 px-4 py-3">
+          <div class="flex flex-wrap items-center gap-3 rounded-xl border hairline bg-[var(--field)] px-4 py-3">
             <UserBubble :name="detail.username" :nickname="detail.nickname" size="lg" />
             <div>
               <div class="text-sm">{{ detail.nickname || detail.username }}</div>

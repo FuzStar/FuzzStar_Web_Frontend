@@ -53,7 +53,7 @@ const time = computed(() => relativeTime(props.post.createdAt))
         </header>
 
         <p
-          class="mt-4 whitespace-pre-wrap text-[14px] leading-[1.85] text-[#e7e0d6]"
+          class="mt-4 whitespace-pre-wrap text-[14px] leading-[1.85] text-[var(--paper)]"
           :class="!expanded && post.content.length > 240 ? 'line-clamp-6' : ''"
         >{{ post.content }}</p>
         <button
@@ -87,8 +87,8 @@ const time = computed(() => relativeTime(props.post.createdAt))
           <button
             v-for="emoji in emojis"
             :key="emoji"
-            class="grid h-7 w-7 place-items-center rounded-full border border-transparent text-sm transition-all hover:border-[var(--hair)] hover:bg-white/5"
-            :class="post.myReaction === emoji ? 'bg-white/8 ring-1 ring-[var(--violet)]' : ''"
+            class="grid h-7 w-7 place-items-center rounded-full border border-transparent text-sm transition-all hover:border-[var(--hair)] hover:bg-[var(--veil)]"
+            :class="post.myReaction === emoji ? 'bg-[var(--veil-strong)] ring-1 ring-[var(--violet)]' : ''"
             :title="`回应 ${emoji}`"
             @click="emit('react', { post, emoji })"
           >{{ emoji }}</button>

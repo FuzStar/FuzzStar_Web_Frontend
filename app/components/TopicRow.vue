@@ -8,7 +8,7 @@ const time = computed(() => relativeTime(props.topic.lastReplyAt || props.topic.
 <template>
   <NuxtLink
     :to="`/forum/topic/${topic.id}`"
-    class="group grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b hairline px-2 py-4 transition-colors hover:bg-white/[.025] sm:px-4"
+    class="group grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b hairline px-2 py-4 transition-colors hover:bg-[var(--veil)] sm:px-4"
   >
     <span class="font-mono text-[11px] muted mono-num w-7">{{ String(index ?? 0).padStart(2, '0') }}</span>
 

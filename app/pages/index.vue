@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
               v-for="item in [{ k: 'latest', label: '最新' }, { k: 'hot', label: '热门' }]"
               :key="item.k"
               class="rounded-full px-3 py-1 text-[11px] transition-colors"
-              :class="tab === item.k ? 'bg-white/10 text-[var(--paper)]' : 'muted'"
+              :class="tab === item.k ? 'bg-[var(--veil-strong)] text-[var(--paper)]' : 'muted'"
               @click="tab = item.k"
             >{{ item.label }}</button>
           </div>
@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
         <Composer @created="loadPosts(true)" />
 
         <div v-if="loading && !posts.length" class="space-y-4">
-          <div v-for="i in 3" :key="i" class="h-40 animate-pulse rounded-2xl border hairline bg-white/[.025]" />
+          <div v-for="i in 3" :key="i" class="h-40 animate-pulse rounded-2xl border hairline bg-[var(--veil)]" />
         </div>
 
         <PostCard

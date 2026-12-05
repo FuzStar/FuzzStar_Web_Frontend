@@ -107,7 +107,7 @@ onMounted(loadQueues)
               v-for="action in quickActions"
               :key="action.to"
               :to="action.to"
-              class="flex items-center gap-3 rounded-xl border hairline px-4 py-3.5 text-[11px] transition-colors hover:border-[var(--hair-strong)] hover:bg-white/[.025]"
+              class="flex items-center gap-3 rounded-xl border hairline px-4 py-3.5 text-[11px] transition-colors hover:border-[var(--hair-strong)] hover:bg-[var(--veil)]"
             >
               <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--violet)]/10 text-[var(--violet)]">
                 <UIcon :name="action.icon" class="h-4 w-4" />

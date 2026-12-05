@@ -96,7 +96,7 @@ onMounted(() => {
           <div class="eyebrow mb-4 px-2">SECTIONS</div>
           <button
             class="mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition-colors"
-            :class="active === 0 ? 'bg-white/8 text-[var(--paper)]' : 'muted hover:bg-white/[.03]'"
+            :class="active === 0 ? 'bg-[var(--veil-strong)] text-[var(--paper)]' : 'muted hover:bg-[var(--veil)]'"
             @click="selectSection(0)"
           >
             <span class="font-mono text-[10px] opacity-55">00</span>
@@ -107,7 +107,7 @@ onMounted(() => {
             v-for="(s, i) in sections"
             :key="s.id"
             class="mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition-colors"
-            :class="active === s.id ? 'bg-white/8 text-[var(--paper)]' : 'muted hover:bg-white/[.03]'"
+            :class="active === s.id ? 'bg-[var(--veil-strong)] text-[var(--paper)]' : 'muted hover:bg-[var(--veil)]'"
             @click="selectSection(s.id)"
           >
             <span class="font-mono text-[10px] opacity-55">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -132,7 +132,7 @@ onMounted(() => {
             <span>NO.</span><span>主题 / 最后活动</span><span class="hidden sm:block">活跃度</span>
           </div>
           <div v-if="loading" class="space-y-3 p-6">
-            <div v-for="i in 5" :key="i" class="h-12 animate-pulse rounded-lg bg-white/[.03]" />
+            <div v-for="i in 5" :key="i" class="h-12 animate-pulse rounded-lg bg-[var(--veil)]" />
           </div>
           <TopicRow v-for="(t, i) in filtered" :key="t.id" :topic="t" :index="i" />
           <div v-if="!filtered.length && !loading" class="px-6 py-16 text-center text-xs muted">
@@ -149,23 +149,23 @@ onMounted(() => {
         <div class="mt-6 space-y-4">
           <div>
             <label class="mb-1.5 block text-[11px] muted">版区</label>
-            <select v-model.number="form.sectionId" class="w-full rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs outline-none">
+            <select v-model.number="form.sectionId" class="w-full rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs outline-none">
               <option v-for="s in sections" :key="s.id" :value="s.id">{{ s.name }}</option>
             </select>
           </div>
           <div>
             <label class="mb-1.5 block text-[11px] muted">标题</label>
             <input v-model="form.title" maxlength="100" placeholder="给这条轨道起个名字"
-              class="w-full rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs outline-none focus:border-[var(--violet)]/60">
+              class="w-full rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs outline-none focus:border-[var(--violet)]/60">
           </div>
           <div>
             <label class="mb-1.5 block text-[11px] muted">正文（Markdown 原文）</label>
             <textarea v-model="form.content" rows="6" placeholder="写下你想说的……"
-              class="w-full resize-none rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs leading-6 outline-none focus:border-[var(--violet)]/60" />
+              class="w-full resize-none rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs leading-6 outline-none focus:border-[var(--violet)]/60" />
           </div>
           <div>
             <label class="mb-1.5 block text-[11px] muted">标签（逗号分隔，最多 5 个）</label>
-            <input v-model="form.tags" placeholder="设定, 讨论" class="w-full rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs outline-none">
+            <input v-model="form.tags" placeholder="设定, 讨论" class="w-full rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs outline-none">
           </div>
         </div>
         <div class="mt-7 flex justify-end gap-3">

@@ -88,7 +88,7 @@ watch(profile, (p) => {
 </script>
 
 <template>
-  <div v-if="loading" class="h-96 animate-pulse rounded-2xl bg-white/[.03]" />
+  <div v-if="loading" class="h-96 animate-pulse rounded-2xl bg-[var(--veil)]" />
 
   <div v-else-if="profile" class="space-y-10">
     <section class="relative overflow-hidden rounded-[4px_28px_4px_28px] border hairline bg-[linear-gradient(120deg,rgba(155,140,255,.14),rgba(255,184,107,.06)_55%,transparent)] px-6 py-10 sm:px-10">
@@ -126,7 +126,7 @@ watch(profile, (p) => {
       <aside class="space-y-5">
         <div class="ink-panel ink-panel--flip px-5 py-6">
           <div class="eyebrow mb-4">BACKSTORY</div>
-          <p class="whitespace-pre-wrap text-xs leading-7 text-[#ddd4c9]">
+          <p class="whitespace-pre-wrap text-xs leading-7 text-[var(--paper)]">
             {{ profile.backstory || '这只兽还没有写下自己的故事。' }}
           </p>
         </div>
@@ -151,10 +151,10 @@ watch(profile, (p) => {
         <div class="eyebrow mb-2">EDIT / 重写档案</div>
         <h3 class="display text-2xl">描绘你的兽设</h3>
         <div class="mt-6 space-y-4">
-          <input v-model="editForm.species" placeholder="物种，例如：赤狐" class="w-full rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs outline-none">
-          <input v-model="editForm.furColors" placeholder="毛色，用逗号分隔" class="w-full rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs outline-none">
-          <input v-model="editForm.gender" placeholder="性别 / 设定性别" class="w-full rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs outline-none">
-          <textarea v-model="editForm.backstory" rows="5" placeholder="背景故事……" class="w-full resize-none rounded-xl border hairline bg-black/20 px-3 py-2.5 text-xs leading-6 outline-none" />
+          <input v-model="editForm.species" placeholder="物种，例如：赤狐" class="w-full rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs outline-none">
+          <input v-model="editForm.furColors" placeholder="毛色，用逗号分隔" class="w-full rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs outline-none">
+          <input v-model="editForm.gender" placeholder="性别 / 设定性别" class="w-full rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs outline-none">
+          <textarea v-model="editForm.backstory" rows="5" placeholder="背景故事……" class="w-full resize-none rounded-xl border hairline bg-[var(--field)] px-3 py-2.5 text-xs leading-6 outline-none" />
         </div>
         <div class="mt-7 flex justify-end gap-3">
           <UButton variant="ghost" color="neutral" @click="showEdit = false">取消</UButton>

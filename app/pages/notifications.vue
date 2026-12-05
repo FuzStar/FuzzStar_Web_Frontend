@@ -81,7 +81,7 @@ onMounted(() => { auth.hydrate(); load() })
 
     <div class="mt-10 space-y-3">
       <div v-if="loading" class="space-y-3">
-        <div v-for="i in 4" :key="i" class="h-20 animate-pulse rounded-xl bg-white/[.03]" />
+        <div v-for="i in 4" :key="i" class="h-20 animate-pulse rounded-xl bg-[var(--veil)]" />
       </div>
       <template v-else>
         <NuxtLink
