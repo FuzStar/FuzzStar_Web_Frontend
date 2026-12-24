@@ -26,5 +26,10 @@
     "@types/three": "0.187.0",
     "typescript": "6.0.3",
     "vue-tsc": "3.4.0"
+  },
+  "overrides": {
+    "readdir-glob": "4.0.1",
+    "minimatch": "11.0.22",
+    "tar": "8.2.0"
   }
 }

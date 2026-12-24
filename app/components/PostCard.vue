@@ -16,6 +16,19 @@ const emit = defineEmits<{
 const emojis = ['✨', '❤️', '🫶', '🌙']
 const expanded = ref(false)
 const time = computed(() => relativeTime(props.post.createdAt))
+
+function safeMediaUrl(url?: string | null) {
+  if (typeof url !== 'string') return '#'
+  const value = url.trim()
+  if (value.startsWith('/') && !value.startsWith('//')) return value
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value)
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.toString()
+    } catch { /* 非法 URL 回退 */ }
+  }
+  return '#'
+}
 </script>
 
 <template>
@@ -66,11 +79,12 @@ const time = computed(() => relativeTime(props.post.createdAt))
           <a
             v-for="m in post.media.slice(0, 6)"
             :key="m.id"
-            :href="m.url"
+            :href="safeMediaUrl(m.url)"
             target="_blank"
+            rel="noopener noreferrer"
             class="relative aspect-square overflow-hidden rounded-lg border hairline bg-[#0f0d1c]"
           >
-            <img :src="m.url" :alt="m.mime" class="h-full w-full object-cover opacity-90 transition-transform hover:scale-105" />
+            <img :src="safeMediaUrl(m.url)" :alt="m.mime" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover opacity-90 transition-transform hover:scale-105" />
           </a>
         </div>
 

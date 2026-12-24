@@ -56,6 +56,14 @@ async function markAll() {
 
 const visible = computed(() => filter.value === 'unread' ? items.value.filter(n => !n.read) : items.value)
 
+function safeNotificationLink(link?: string | null) {
+  if (typeof link !== 'string') return '/notifications'
+  if (!link.startsWith('/') || link.startsWith('//') || link.length > 512 || /[\u0000-\u001f\u007f\\]/.test(link)) {
+    return '/notifications'
+  }
+  return link
+}
+
 onMounted(() => { auth.hydrate(); load() })
 </script>
 
@@ -87,7 +95,7 @@ onMounted(() => { auth.hydrate(); load() })
         <NuxtLink
           v-for="n in visible"
           :key="n.id"
-          :to="n.link || ''"
+          :to="safeNotificationLink(n.link)"
           class="ink-panel flex items-start gap-4 px-5 py-4 tactile"
           :class="n.id % 2 === 0 ? 'ink-panel--flip' : ''"
           @click="markRead(n.id)"
