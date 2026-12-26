@@ -1,5 +1,10 @@
 import type { FeedItem, SectionView, TopicSummary, NotificationView } from '~/types/api'
 
+/** 只有显式开启 NUXT_PUBLIC_DEMO=true 才允许演示数据兜底，真实接口错误不得伪装成演示内容 */
+export function demoFallbackEnabled(): boolean {
+  return useRuntimeConfig().public.demo === true
+}
+
 /** 后端未启动时的演示内容——保证界面可独立预览，数据会被明确标注 */
 export const demoPosts: FeedItem[] = [
   {

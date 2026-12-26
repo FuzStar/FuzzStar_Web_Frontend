@@ -468,8 +468,180 @@ input::placeholder, textarea::placeholder { color: var(--faint) !important; }
   .admin-topbar { padding: 0 16px; }
 }
 
+/* ============================================================
+   按钮图标动效：弹性过冲 + 方向冲刺 + 星云光晕
+   ============================================================ */
+button .iconify,
+a .iconify,
+button > svg,
+a > svg {
+  display: inline-block;
+  transform-origin: center;
+  transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1), filter 280ms ease;
+  will-change: transform, filter;
+}
+
+@keyframes fs-icon-heartbeat {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+  18% { transform: scale(1.42) rotate(-8deg); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--rose) 90%, transparent)); }
+  36% { transform: scale(.98) rotate(6deg); }
+  54% { transform: scale(1.32) rotate(-4deg); filter: drop-shadow(0 0 11px color-mix(in srgb, var(--rose) 85%, transparent)); }
+  72% { transform: scale(1.04); }
+  100% { transform: scale(1.18); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--rose) 60%, transparent)); }
+}
+
+@keyframes fs-icon-ring {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-18deg) scale(1.32); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--amber) 90%, transparent)); }
+  58% { transform: rotate(16deg) scale(1.12); }
+  80% { transform: rotate(-8deg) scale(1.24); }
+  100% { transform: rotate(0deg) scale(1.16); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--amber) 60%, transparent)); }
+}
+
+@keyframes fs-icon-pop {
+  0% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 0 transparent); }
+  32% { transform: scale(1.34) rotate(-14deg); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--amber) 85%, transparent)); }
+  58% { transform: scale(1.1) rotate(10deg); }
+  78% { transform: scale(1.23) rotate(-4deg); }
+  100% { transform: scale(1.16) rotate(0deg); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--amber) 55%, transparent)); }
+}
+
+@keyframes fs-icon-launch-right {
+  0% { transform: translateX(0) scale(1) rotate(0deg); filter: drop-shadow(0 0 0 transparent); }
+  38% { transform: translateX(7px) scale(1.28) rotate(-8deg); filter: drop-shadow(0 0 11px color-mix(in srgb, var(--amber) 90%, transparent)); }
+  66% { transform: translateX(1px) scale(1.04) rotate(4deg); }
+  100% { transform: translateX(4px) scale(1.15) rotate(0deg); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--amber) 60%, transparent)); }
+}
+
+@keyframes fs-icon-launch-up-right {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); filter: drop-shadow(0 0 0 transparent); }
+  38% { transform: translate(6px, -6px) scale(1.3) rotate(12deg); filter: drop-shadow(0 0 11px color-mix(in srgb, var(--violet) 90%, transparent)); }
+  66% { transform: translate(1px, -1px) scale(1.04) rotate(-5deg); }
+  100% { transform: translate(3px, -3px) scale(1.16) rotate(0deg); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--violet) 60%, transparent)); }
+}
+
+@keyframes fs-icon-send {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); filter: drop-shadow(0 0 0 transparent); }
+  36% { transform: translate(7px, -7px) rotate(-22deg) scale(1.3); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--mint) 85%, transparent)); }
+  68% { transform: translate(2px, -2px) rotate(6deg) scale(1.05); }
+  100% { transform: translate(4px, -4px) rotate(-4deg) scale(1.16); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mint) 55%, transparent)); }
+}
+
+@keyframes fs-icon-spin-pop {
+  0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 0 transparent); }
+  55% { transform: rotate(260deg) scale(1.28); filter: drop-shadow(0 0 11px color-mix(in srgb, var(--mint) 85%, transparent)); }
+  100% { transform: rotate(180deg) scale(1.14); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mint) 55%, transparent)); }
+}
+
+@keyframes fs-icon-orbit {
+  0% { transform: rotate(0deg) scale(1); }
+  42% { transform: rotate(-200deg) scale(1.34); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--violet) 90%, transparent)); }
+  72% { transform: rotate(-155deg) scale(1.08); }
+  100% { transform: rotate(-180deg) scale(1.16); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--violet) 60%, transparent)); }
+}
+
+@keyframes fs-icon-search {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-20deg) scale(1.24); filter: drop-shadow(0 0 9px color-mix(in srgb, var(--violet) 80%, transparent)); }
+  52% { transform: rotate(16deg) scale(1.12); }
+  78% { transform: rotate(-6deg) scale(1.2); }
+  100% { transform: rotate(0deg) scale(1.14); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--violet) 55%, transparent)); }
+}
+
+@keyframes fs-icon-plus {
+  0% { transform: rotate(0deg) scale(1); }
+  45% { transform: rotate(180deg) scale(1.34); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--mint) 85%, transparent)); }
+  100% { transform: rotate(180deg) scale(1.18); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mint) 55%, transparent)); }
+}
+
+@keyframes fs-icon-shake {
+  0% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-16deg) scale(1.24); filter: drop-shadow(0 0 9px color-mix(in srgb, var(--rose) 80%, transparent)); }
+  50% { transform: rotate(14deg) scale(1.12); }
+  75% { transform: rotate(-8deg) scale(1.2); }
+  100% { transform: rotate(0deg) scale(1.14); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rose) 55%, transparent)); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover .iconify,
+  a:hover .iconify,
+  button:not(:disabled):hover > svg,
+  a:hover > svg {
+    animation: fs-icon-pop 620ms cubic-bezier(.22, 1.3, .36, 1) both;
+  }
+  button:not(:disabled):hover .i-lucide-heart,
+  a:hover .i-lucide-heart,
+  button:not(:disabled):hover .i-lucide-bookmark,
+  a:hover .i-lucide-bookmark {
+    animation-name: fs-icon-heartbeat;
+  }
+  button:not(:disabled):hover .i-lucide-bell,
+  a:hover .i-lucide-bell {
+    animation-name: fs-icon-ring;
+  }
+  button:not(:disabled):hover .i-lucide-arrow-right,
+  a:hover .i-lucide-arrow-right {
+    animation-name: fs-icon-launch-right;
+  }
+  button:not(:disabled):hover .i-lucide-arrow-up-right,
+  a:hover .i-lucide-arrow-up-right {
+    animation-name: fs-icon-launch-up-right;
+  }
+  button:not(:disabled):hover .i-lucide-send,
+  a:hover .i-lucide-send {
+    animation-name: fs-icon-send;
+  }
+  button:not(:disabled):hover .i-lucide-refresh-cw:not(.animate-spin),
+  a:hover .i-lucide-refresh-cw:not(.animate-spin),
+  button:not(:disabled):hover .i-lucide-rotate-cw,
+  a:hover .i-lucide-rotate-cw {
+    animation-name: fs-icon-spin-pop;
+  }
+  button:not(:disabled):hover .i-lucide-sun,
+  a:hover .i-lucide-sun,
+  button:not(:disabled):hover .i-lucide-moon-star,
+  a:hover .i-lucide-moon-star {
+    animation-name: fs-icon-orbit;
+  }
+  button:not(:disabled):hover .i-lucide-search,
+  a:hover .i-lucide-search {
+    animation-name: fs-icon-search;
+  }
+  button:not(:disabled):hover .i-lucide-plus,
+  a:hover .i-lucide-plus {
+    animation-name: fs-icon-plus;
+  }
+  button:not(:disabled):hover .i-lucide-trash-2,
+  a:hover .i-lucide-trash-2,
+  button:not(:disabled):hover .i-lucide-log-out,
+  a:hover .i-lucide-log-out,
+  button:not(:disabled):hover .i-lucide-x,
+  a:hover .i-lucide-x {
+    animation-name: fs-icon-shake;
+  }
+}
+
+button:not(:disabled):active .iconify,
+a:active .iconify,
+button:not(:disabled):active > svg,
+a:active > svg {
+  animation: none;
+  transform: scale(.84) rotate(8deg);
+  transition-duration: 90ms;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--amber) 35%, transparent));
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  button .iconify,
+  a .iconify,
+  button > svg,
+  a > svg {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
 }
 
 /* 主题切换瞬间禁用所有过渡，防止过渡类属性停留在中间态 */

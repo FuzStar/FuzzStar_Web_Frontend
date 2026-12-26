@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Typecheck, build, static audit, smoke, regression and soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Security audit
+        run: npm audit --registry=https://registry.npmjs.org/ --audit-level=moderate
+
+      - name: Static source audit (AOI)
+        run: npm run audit:code
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Build smoke test
+        run: npm run smoke
+
+      - name: Full regression and boundary test
+        run: npm run test:regression
+
+      - name: Soak test (8s)
+        run: npm run test:soak
+
+      - name: Package release artifact
+        run: |
+          mkdir -p release
+          tar -czf "release/fuzzstar-web-frontend-${GITHUB_SHA::12}.tar.gz" -C .output .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzzstar-web-frontend-output
+          path: |
+            .output/
+            release/*.tar.gz
+          if-no-files-found: error

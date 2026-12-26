@@ -1,6 +1,6 @@
 {
   "name": "fuzzstar-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,12 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "prepare": "nuxt prepare",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "audit:code": "node scripts/audit-code.mjs",
+    "smoke": "node scripts/smoke-test.mjs",
+    "test:regression": "node scripts/regression-test.mjs",
+    "test:soak": "node scripts/soak-test.mjs",
+    "verify": "npm run audit:code && npm run typecheck && npm run build && npm run smoke && npm run test:regression && npm run test:soak"
   },
   "dependencies": {
     "@nuxt/ui": "4.13.1",
@@ -26,5 +31,10 @@
     "@types/three": "0.187.0",
     "typescript": "6.0.3",
     "vue-tsc": "3.4.0"
+  },
+  "overrides": {
+    "readdir-glob": "4.0.1",
+    "minimatch": "11.0.22",
+    "tar": "8.2.0"
   }
 }
