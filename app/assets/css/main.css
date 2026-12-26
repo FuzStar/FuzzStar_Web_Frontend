@@ -472,11 +472,30 @@ input::placeholder, textarea::placeholder { color: var(--faint) !important; }
    按钮图标动效：弹性过冲 + 方向冲刺 + 星云光晕
    ============================================================ */
 button .iconify,
-a .iconify {
+a .iconify,
+button > svg,
+a > svg {
   display: inline-block;
   transform-origin: center;
   transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1), filter 280ms ease;
   will-change: transform, filter;
+}
+
+@keyframes fs-icon-heartbeat {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+  18% { transform: scale(1.42) rotate(-8deg); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--rose) 90%, transparent)); }
+  36% { transform: scale(.98) rotate(6deg); }
+  54% { transform: scale(1.32) rotate(-4deg); filter: drop-shadow(0 0 11px color-mix(in srgb, var(--rose) 85%, transparent)); }
+  72% { transform: scale(1.04); }
+  100% { transform: scale(1.18); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--rose) 60%, transparent)); }
+}
+
+@keyframes fs-icon-ring {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-18deg) scale(1.32); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--amber) 90%, transparent)); }
+  58% { transform: rotate(16deg) scale(1.12); }
+  80% { transform: rotate(-8deg) scale(1.24); }
+  100% { transform: rotate(0deg) scale(1.16); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--amber) 60%, transparent)); }
 }
 
 @keyframes fs-icon-pop {
@@ -545,8 +564,20 @@ a .iconify {
 
 @media (hover: hover) and (pointer: fine) {
   button:not(:disabled):hover .iconify,
-  a:hover .iconify {
+  a:hover .iconify,
+  button:not(:disabled):hover > svg,
+  a:hover > svg {
     animation: fs-icon-pop 620ms cubic-bezier(.22, 1.3, .36, 1) both;
+  }
+  button:not(:disabled):hover .i-lucide-heart,
+  a:hover .i-lucide-heart,
+  button:not(:disabled):hover .i-lucide-bookmark,
+  a:hover .i-lucide-bookmark {
+    animation-name: fs-icon-heartbeat;
+  }
+  button:not(:disabled):hover .i-lucide-bell,
+  a:hover .i-lucide-bell {
+    animation-name: fs-icon-ring;
   }
   button:not(:disabled):hover .i-lucide-arrow-right,
   a:hover .i-lucide-arrow-right {
@@ -591,7 +622,9 @@ a .iconify {
 }
 
 button:not(:disabled):active .iconify,
-a:active .iconify {
+a:active .iconify,
+button:not(:disabled):active > svg,
+a:active > svg {
   animation: none;
   transform: scale(.84) rotate(8deg);
   transition-duration: 90ms;
@@ -601,7 +634,9 @@ a:active .iconify {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   button .iconify,
-  a .iconify {
+  a .iconify,
+  button > svg,
+  a > svg {
     animation: none !important;
     transform: none !important;
     transition: none !important;

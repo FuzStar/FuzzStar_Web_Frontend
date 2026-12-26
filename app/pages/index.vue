@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FeedItem, SectionView } from '~/types/api'
-import { demoPosts, demoSections, demoTopics } from '~/composables/useDemo'
+import { demoPosts, demoSections, demoTopics, demoFallbackEnabled } from '~/composables/useDemo'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -11,6 +11,7 @@ const loading = ref(true)
 const tab = ref<'latest' | 'hot'>('latest')
 const cursor = ref('0')
 const demoMode = ref(false)
+const loadError = ref('')
 const clock = ref('')
 
 const stats = [
@@ -32,6 +33,7 @@ function updateClock() {
 
 async function loadPosts(reset = false) {
   loading.value = true
+  loadError.value = ''
   try {
     const { get } = useApi()
     const data = await get<FeedItem[]>(tab.value === 'hot' ? '/api/feed/hot' : '/api/feed', {
@@ -43,10 +45,17 @@ async function loadPosts(reset = false) {
       ? (last ? `${last.score}:${last.postId}` : '0')
       : String(last?.postId ?? 0)
     demoMode.value = false
-  } catch {
-    posts.value = demoPosts
-    demoMode.value = true
-    cursor.value = '0'
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      posts.value = demoPosts
+      demoMode.value = true
+      cursor.value = '0'
+    } else {
+      posts.value = []
+      demoMode.value = false
+      cursor.value = '0'
+      loadError.value = (error as Error).message || '动态加载失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
   }
@@ -57,7 +66,7 @@ async function loadSections() {
     const { get } = useApi()
     sections.value = await get<SectionView[]>('/api/forum/sections')
   } catch {
-    sections.value = demoSections
+    sections.value = demoFallbackEnabled() ? demoSections : []
   }
 }
 
@@ -240,7 +249,7 @@ onBeforeUnmount(() => {
           <UButton variant="outline" color="primary" :loading="loading" @click="loadPosts()">继续接收信号</UButton>
         </div>
         <div v-else-if="!posts.length && !loading" class="ink-panel px-6 py-14 text-center muted text-sm">
-          社区暂时安静。成为第一个发出声音的人吧。
+          {{ loadError || '社区暂时安静。成为第一个发出声音的人吧。' }}
         </div>
       </div>
 
