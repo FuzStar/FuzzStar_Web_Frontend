@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,k=>'&#'+k.charCodeAt(0)+';')
+const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,k=>'&#'+k.charCodeAt(0)+';'),PHONE=()=>matchMedia('(max-width:800px)').matches
 const btn=(a,t,c='')=>`<button type="button" data-go="${esc(a)}" class="${c}">${t}</button>`,base='/api/v1/'
 let user=JSON.parse(sessionStorage.getItem('session')||localStorage.getItem('session')||'null'),renew,seq=0,tab=0,page=5,gallery=false,items=[],challenge,ops=[],spec,delay=0
 const nav=['广场','档案','探索','论坛','创作者','发现'],urls=['artworks','fursonas','conventions','forum/topics','creators'],filters=['最新','绘画','兽装摄影','关注'],auth=['login','register','login/otp','password/reset','login/mfa'],titles=['登录星绒','创建账号','验证码登录','重置密码','二次验证']
@@ -27,9 +27,13 @@ if(!r.ok||j?.success===false)throw Object.assign(Error(r.status===429?'操作太
 return j&&'data' in j?j.data:j
 }
 
-function modal(title,html){dlg.setAttribute('aria-label',title);dlg.style.translate='';dlg.classList.remove('searchPage','fullDlg','bottomSheet','viewer','profileSheet','sideDrawer');dlg.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+btn('close',icon('close'),'round push')+'</div>'+html+'<div class="error" role="alert"></div>';dlg.showModal();dlg.scrollTop=0}
+function modal(title,html){
+dlg.setAttribute('aria-label',title);dlg.style.translate='';dlg.classList.remove('searchPage','fullDlg','bottomSheet','viewer','profileSheet','sideDrawer','passDlg')
+const scan=title==='我的设置'?btn('openScanner',icon('scan'),'round push'):''
+dlg.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+scan+btn('close',icon('close'),'round'+(scan?'':' push'))+'</div>'+html+'<div class="error" role="alert"></div>';dlg.showModal();dlg.scrollTop=0
+}
 let timer
-function notice(s,ok){if(dlg.open){const e=$('.error');e.textContent=s;e.dataset.tone=ok?'ok':'';return}$('aside').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',3500)}
+function notice(s,ok){if(dlg.open){const e=dlg.querySelector('.error')||$('.error');e.textContent=s;e.dataset.tone=ok?'ok':'';return}$('aside').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',3500)}
 function title(x){return x.title||x.name||x.nickname||x.username||x.displayName||x.content||x.subject||'详情 '+(x.id??'')}
 function format(x){return '<pre>'+esc(JSON.stringify(x,null,2))+'</pre>'}
 
@@ -54,9 +58,256 @@ img.src=u.thumbUrl||u.displayUrl
 await Promise.all([next(),next()])
 }
 
-function account(n){
-let fields=[['identifier','password'],['username','nickname','email','otpCode','password','inviteCode'],['email','otpCode'],['email','otpCode','newPassword'],['code']][n]
-modal(titles[n],(n===0?'<button type="button" class="qrEntryBtn" data-go="scan">'+icon('scan')+'<span>扫码登录<small>用户会话 / 管理员私钥，同一张码</small></span></button>':'')+'<form data-auth="'+n+'">'+(n===4?'<p>请输入验证器中的六位动态口令，或使用一次性恢复码。</p>':'')+fields.map(k=>field(k,{type:'string'},!['nickname','inviteCode'].includes(k))+(k==='otpCode'?btn('send','发送邮箱验证码','round'):'')).join('')+'<button class="primary">'+titles[n]+'</button></form>'+[0,1,2,3].filter(i=>i!==n).map(i=>btn('a'+i,['密码登录','注册','验证码登录','忘记密码'][i])).join(''))
+const authTabs=[[0,'密码登录'],[1,'注册'],[2,'验证码登录'],[5,'扫码登录'],[3,'忘记密码']]
+const authHeads={0:['欢迎回来','登录星绒社区，继续你的创作'],1:['加入星绒','创建属于你的社区档案'],2:['邮箱快捷登录','输入邮箱，收取一次性验证码'],3:['重设密码','验证邮箱后设置新的登录密码'],4:['二次验证','输入动态口令，完成安全验证'],5:['扫码登录','打开星绒 App，扫一扫确认']}
+function passkeySupported(){return !!(window.PublicKeyCredential&&navigator.credentials?.get&&(location.protocol==='https:'||location.hostname==='localhost'))}
+function passBrandMark(){return '<svg class="passMark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 14.5 9.1 21.4 11.7 14.5 14.3 12 20.8 9.5 14.3 2.6 11.7 9.5 9.1Z"/><circle cx="19.2" cy="4.8" r="1.1"/></svg>'}
+function passConstellation(){
+return '<svg class="passConstellation" viewBox="0 0 300 260" aria-hidden="true">'
++'<path class="psMain" d="M188 16 216 96 300 104 236 154 258 238 188 190 118 238 140 154 76 104 160 96Z"/>'
++'<path class="psChord" d="M188 16 140 154M216 96 258 238M300 104 76 104M236 154 118 238M160 96 188 190"/>'
++'<circle cx="188" cy="16" r="3.6"/><circle cx="216" cy="96" r="3.6"/><circle cx="300" cy="104" r="3.6"/><circle cx="236" cy="154" r="3.6"/>'
++'<circle cx="258" cy="238" r="3.6"/><circle cx="188" cy="190" r="3.6"/><circle cx="118" cy="238" r="3.6"/><circle cx="140" cy="154" r="3.6"/>'
++'<circle cx="76" cy="104" r="3.6"/><circle cx="160" cy="96" r="3.6"/>'
++'<path class="psSpark" d="M56 34v16M48 42h16M254 30v12M248 36h12M36 196v12M30 202h12"/>'
++'</svg>'
+}
+function passBindQr(){
+const r=dlg.querySelector('#qrRefresh'),c=dlg.querySelector('#qrCancel')
+if(r)r.onclick=qrRefresh
+if(c)c.onclick=()=>account(0)
+qrRefresh()
+}
+function authErr(err){
+const m=String(err?.message||'');
+const rules=[[/invalid credentials/i,'用户名或密码错误'],[/invalid or expired verification code/i,'验证码错误或已过期'],[/requested too frequently/i,'验证码发送太频繁，稍后再试'],[/password length must be between/i,'密码需 8–128 位'],[/too common and weak/i,'密码太常见，换一个复杂点的'],[/must not contain your username/i,'密码不能包含用户名'],[/must not contain your email name/i,'密码不能包含邮箱名'],[/username already taken/i,'用户名已被占用'],[/email already registered/i,'该邮箱已注册'],[/invite code is invalid/i,'邀请码无效或已用完'],[/invite code is required/i,'请填写邀请码'],[/password must not be blank/i,'请输入密码'],[/registration is currently disabled/i,'注册暂未开放']];
+for(const [re,s] of rules)if(re.test(m))return s;
+return m||'操作失败';
+}
+let regState={step:1,username:'',password:'',email:'',otpCode:'',inviteCode:'',session:null}
+let regCodeUntil=0
+function regInner(step){
+const bars='<div class="regBars" aria-hidden="true">'+[1,2,3].map(i=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div>'
+let body=''
+if(step===1)body='<p class="regLead">先设置用户名和密码，下一步绑定邮箱。</p><form data-reg="1"><label>用户名<input name="username" autocomplete="username" maxlength="32" required value="'+esc(regState.username)+'" placeholder="3–32 位字母、数字或下划线"></label><label>密码<input type="password" name="password" autocomplete="new-password" maxlength="128" required value="'+esc(regState.password)+'" placeholder="至少 8 位"></label><button class="primary passSubmit">下一步</button></form>'
+if(step===2)body='<p class="regLead">验证码会发到你的邮箱。</p><form data-reg="2"><label>邮箱<input type="email" name="email" autocomplete="email" maxlength="160" required value="'+esc(regState.email)+'" placeholder="you@example.com"></label><label>邮箱验证码</label><div class="regCodeRow"><input name="otpCode" inputmode="numeric" maxlength="16" required value="'+esc(regState.otpCode)+'" placeholder="请输入验证码"><button type="button" class="regSend" data-go="regSend">发送验证码</button></div><div class="regNav"><button type="button" class="regBackLink" data-go="regBack">上一步</button><button class="primary passSubmit">下一步</button></div></form>'
+if(step===3)body='<p class="regLead">有邀请码就填，没有可以留空。</p><form data-reg="3"><label>邀请码（可选）<input name="inviteCode" maxlength="128" value="'+esc(regState.inviteCode)+'" placeholder="没有可留空"></label><div class="regNav"><button type="button" class="regBackLink" data-go="regBack">上一步</button><button class="primary passSubmit">完成注册</button></div></form>'
+return '<div class="regWiz">'+bars+body+'</div>'
+}
+function regStep(step){
+regState.step=step
+const body=dlg.querySelector('#passBody')
+if(!dlg.open||!dlg.classList.contains('passDlg')||!body)return account(1,true)
+body.innerHTML=regInner(step);body.scrollTop=0;body.classList.remove('swap');void body.offsetWidth;body.classList.add('swap')
+const err=dlg.querySelector('.passError');if(err){err.textContent='';err.dataset.tone=''}
+}
+function regBack(){
+if(regState.step<=1)return account(0)
+regStep(regState.step-1)
+}
+async function regSendCode(){
+const email=dlg.querySelector('[name=email]')
+if(!email||!email.reportValidity())return
+if(Date.now()<regCodeUntil)return notice('请稍后再发送验证码')
+const b=dlg.querySelector('[data-go="regSend"]')
+if(b)b.disabled=true
+try{
+await api('auth/otp/send','post',{email:email.value.trim(),purpose:'REGISTER'},{},true)
+regCodeUntil=Date.now()+60000
+if(b)b.textContent='已发送'
+notice('验证码已发送',true)
+setTimeout(()=>{if(b&&b.isConnected){b.disabled=false;b.textContent='发送验证码'}},60000)
+}catch(e){if(b)b.disabled=false;notice(authErr(e))}
+}
+async function regSubmit(f,step){
+if(step===1){
+const username=f.elements.username.value.trim(),password=f.elements.password.value
+if(!/^[a-zA-Z0-9_]{3,32}$/.test(username))throw Error('用户名需 3–32 位字母、数字或下划线')
+if(password.length<8||password.length>128)throw Error('密码需 8–128 位')
+if(['123456','12345678','123456789','1234567890','password','password1','password123','qwerty','qwerty123','abc123','letmein','admin','admin123','iloveyou','fuzzstar','fuzzstar123','00000000','11111111'].includes(password.toLowerCase()))throw Error('密码太常见，换一个复杂点的')
+if(username.length>=3&&password.toLowerCase().includes(username.toLowerCase()))throw Error('密码不能包含用户名')
+regState.username=username;regState.password=password
+return regStep(2)
+}
+if(step===2){
+const email=f.elements.email.value.trim(),otp=f.elements.otpCode.value.trim()
+if(!email)throw Error('请输入邮箱')
+if(!otp)throw Error('请输入邮箱验证码')
+regState.email=email;regState.otpCode=otp
+return regStep(3)
+}
+if(step===3){
+const invite=f.elements.inviteCode.value.trim()
+const local=regState.email.split('@')[0]||''
+if(local.length>=3&&regState.password.toLowerCase().includes(local.toLowerCase()))throw Error('密码不能包含邮箱名')
+regState.inviteCode=invite
+const u=await api('auth/register','post',{username:regState.username,nickname:regState.username,email:regState.email,password:regState.password,otpCode:regState.otpCode,inviteCode:invite},{},true)
+if(!u?.accessToken)throw Error('注册未完成')
+regState.session=u
+save(u)
+if(dlg.open)dlg.close()
+load()
+editIdentity(true)
+}
+}
+function regSkip(){
+dlg.close();load();notice('欢迎，'+(user?.username||''))
+}
+
+function account(n,force){
+n=Number(n)||0
+if(n===1)regState.step=1
+if(force&&dlg.open)dlg.close()
+if(typeof qrStop==='function')qrStop()
+const head=authHeads[n]||authHeads[0]
+const fields=[['identifier','password'],['username','nickname','email','otpCode','password','inviteCode'],['email','otpCode'],['email','otpCode','newPassword'],['code']][n]
+const form=n===5?qrPassHTML():n===1?regInner(regState.step):'<form data-auth="'+n+'">'+(n===4?'<p class="passLead">请输入验证器中的六位动态口令，或使用一次性恢复码。</p>':'')+fields.map(k=>field(k,{type:'string'},!['nickname','inviteCode'].includes(k))+(k==='otpCode'?btn('send','发送邮箱验证码','round'):'')).join('')+'<button class="primary passSubmit">'+titles[n]+'</button>'+(n===0&&passkeySupported()?'<button type="button" class="passDevice" data-go="passkey">'+icon('fingerprint')+'<span>使用本机指纹 / 面容登录</span></button>':'')+'</form>'
+const tabs=authTabs.map(([i,t])=>btn(i===5?'scan':'a'+i,t,'passTab'+(i===n?' on':''))).join('')
+const active=n===5?'scan':'a'+n
+if(dlg.open&&dlg.classList.contains('passDlg')&&dlg.querySelector('.passStage')){
+dlg.setAttribute('aria-label',head[0])
+dlg.classList.toggle('regMode',n===1)
+const headBox=dlg.querySelector('.passHead')
+if(headBox)headBox.innerHTML='<small>星绒社区</small><h2>'+esc(head[0])+'</h2><p>'+esc(head[1])+'</p>'
+const body=dlg.querySelector('#passBody')
+if(body){body.innerHTML=form;body.scrollTop=0;body.classList.remove('swap');void body.offsetWidth;body.classList.add('swap')}
+dlg.querySelectorAll('.passTab').forEach(t=>t.classList.toggle('on',t.dataset.go===active))
+const err=dlg.querySelector('.passError')
+if(err){err.textContent='';err.dataset.tone=''}
+const flip=dlg.querySelector('#passFlip')
+if(flip)flip.classList.remove('ok')
+if(n===5)passBindQr()
+return
+}
+dlg.className='passDlg'+(n===1?' regMode':'')
+dlg.setAttribute('aria-label',head[0])
+dlg.innerHTML='<div class="passStage"><div class="passFloat"><div class="passTilt" id="passTilt"><div class="passFlip" id="passFlip">'
++'<section class="passFace front"><div class="passAura"></div>'+passConstellation()
++'<div class="passTop"><span class="passBrand">'+passBrandMark()+'XINGRONG</span></div><button type="button" class="passClose" data-go="close" aria-label="关闭">'+icon('close')+'</button>'
++'<div class="passHead"><small>星绒社区</small><h2>'+esc(head[0])+'</h2><p>'+esc(head[1])+'</p></div>'
++'<div class="passBody" id="passBody">'+form+'</div>'
++'<div class="error passError" role="alert"></div>'
++'<div class="passTabs" role="tablist" aria-label="登录方式">'+tabs+'</div>'
++'<div class="passFoot"><span>FuzzStar · 星绒社区</span><span>安全登录</span></div>'
++'</section>'
++'<section class="passFace back">'+passConstellation()
++'<div class="passSeal">'+icon('check')+'</div><h2>登录成功</h2><p class="passWelcome" id="passName">—</p><small id="passMsg">正在进入星绒社区…</small>'
++'<div class="passBurst">'+Array.from({length:10},(_,i)=>'<i style="--i:'+i+'"></i>').join('')+'</div>'
++'</section>'
++'</div></div></div></div>'
+if(!dlg.open){dlg.style.translate='';try{dlg.showModal()}catch(e){dlg.close();dlg.showModal()}}
+dlg.scrollTop=0
+if(n===5)passBindQr()
+passMotion()
+}
+function authSuccess(u,message){
+const flip=dlg.querySelector('#passFlip'),name=u?.nickname||u?.username||'星绒用户'
+save(u)
+if(!dlg.open||!flip){
+if(dlg.open)dlg.close()
+if(['/notifications','/messages'].includes(location.pathname))return location.reload()
+if(location.pathname==='/qr')return
+load();notice('欢迎，'+name)
+return
+}
+const nameEl=dlg.querySelector('#passName'),msgEl=dlg.querySelector('#passMsg')
+if(nameEl)nameEl.textContent=name
+if(msgEl)msgEl.textContent=message||'登录成功'
+flip.classList.add('ok')
+setTimeout(()=>{
+if(dlg.open)dlg.close()
+if(['/notifications','/messages'].includes(location.pathname))return location.reload()
+if(location.pathname==='/qr')return
+load();notice('欢迎，'+name)
+},1350)
+}
+let passMotionCleanup=null
+function passMotion(){
+if(passMotionCleanup){passMotionCleanup();passMotionCleanup=null}
+const stage=dlg.querySelector('.passStage'),tilt=dlg.querySelector('#passTilt')
+if(!stage||!tilt||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+let baseX=0,baseY=0,curX=0,curY=0,raf=0,pointer=false
+const loop=()=>{
+curX+=(baseX-curX)*.14;curY+=(baseY-curY)*.14
+tilt.style.transform='rotateX('+curX.toFixed(2)+'deg) rotateY('+curY.toFixed(2)+'deg)'
+if(Math.abs(baseX-curX)>.02||Math.abs(baseY-curY)>.02)raf=requestAnimationFrame(loop)
+else{raf=0;tilt.style.transform='rotateX('+baseX+'deg) rotateY('+baseY+'deg)'}
+}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)}
+const move=e=>{
+if(e.pointerType==='touch')return
+const r=stage.getBoundingClientRect()
+baseY=Math.max(-7,Math.min(7,((e.clientX-r.left)/r.width-.5)*13))
+baseX=Math.max(-7,Math.min(7,-((e.clientY-r.top)/r.height-.5)*11))
+pointer=true;kick()
+}
+const leave=()=>{pointer=false;baseX=0;baseY=0;kick()}
+stage.addEventListener('pointermove',move)
+stage.addEventListener('pointerleave',leave)
+const orient=e=>{
+if(pointer||e.gamma==null||e.beta==null)return
+baseY=Math.max(-8,Math.min(8,e.gamma/4))
+baseX=Math.max(-8,Math.min(8,(e.beta-45)/7))
+kick()
+}
+let gyroAdded=false
+const addGyro=()=>{if(gyroAdded)return;gyroAdded=true;addEventListener('deviceorientation',orient,{passive:true})}
+const ask=()=>{DeviceOrientationEvent.requestPermission().then(p=>{if(p==='granted')addGyro()}).catch(()=>{})}
+if(typeof DeviceOrientationEvent!=='undefined'){
+if(typeof DeviceOrientationEvent.requestPermission==='function')stage.addEventListener('pointerdown',ask,{once:true})
+else addGyro()
+}
+passMotionCleanup=()=>{
+stage.removeEventListener('pointermove',move)
+stage.removeEventListener('pointerleave',leave)
+stage.removeEventListener('pointerdown',ask)
+removeEventListener('deviceorientation',orient)
+if(raf)cancelAnimationFrame(raf)
+}
+}
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+const unb64u=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const bin=atob(s);return Uint8Array.from(bin,c=>c.charCodeAt(0))}
+async function passkeyLogin(){
+if(!passkeySupported())return notice('当前浏览器不支持本机设备验证')
+try{
+const options=await api('auth/passkeys/login/options','post',{},{},true)
+const publicKey={challenge:unb64u(options.challenge),rpId:options.rpId,timeout:options.timeout||60000,userVerification:'preferred'}
+if(options.allowCredentialIds?.length)publicKey.allowCredentials=options.allowCredentialIds.map(id=>({type:'public-key',id:unb64u(id)}))
+const credential=await navigator.credentials.get({publicKey})
+if(!credential)throw Error('未选择设备凭证')
+const r=credential.response
+const u=await api('auth/passkeys/login/verify','post',{credentialId:credential.id,clientDataJsonB64:b64u(r.clientDataJSON),authenticatorDataB64:b64u(r.authenticatorData),signatureB64:b64u(r.signature),signCount:0},{},true)
+if(!u?.accessToken)throw Error('设备验证未完成')
+authSuccess(u,'设备验证成功')
+}catch(e){
+if(e.name==='NotAllowedError')return notice('已取消设备验证')
+notice(e.message||'设备验证失败')
+}
+}
+async function passkeyBind(){
+if(!user)return account(0)
+if(!passkeySupported())return notice('当前浏览器不支持本机设备验证')
+try{
+const options=await api('auth/passkeys/register/options','post',{})
+const credential=await navigator.credentials.create({publicKey:{
+challenge:unb64u(options.challenge),
+rp:options.rp,
+user:{id:new TextEncoder().encode(options.user.id),name:options.user.name,displayName:options.user.displayName},
+pubKeyCredParams:options.pubKeyCredParams,
+timeout:options.timeout||60000,
+authenticatorSelection:{residentKey:'preferred',userVerification:'preferred'},
+attestation:'none'
+}})
+if(!credential)throw Error('未创建设备凭证')
+const spki=credential.response.getPublicKey?.()
+if(!spki)throw Error('当前浏览器无法导出设备凭证')
+const algorithm=credential.response.getPublicKeyAlgorithm?.()===-257?'RS256':'ES256'
+await api('auth/passkeys/register/verify','post',{challenge:options.challenge,credentialId:credential.id,publicKeySpkiB64:btoa(String.fromCharCode(...new Uint8Array(spki))),algorithm,label:'本机设备'})
+notice('本机验证已绑定，下次可直接用指纹或面容登录',true)
+}catch(e){
+if(e.name==='NotAllowedError')return notice('已取消绑定')
+notice(e.message||'绑定失败')
+}
 }
 const labels={identifier:'用户名或邮箱',username:'用户名（3–32 位字母、数字或下划线）',password:'密码',nickname:'昵称',email:'邮箱',otpCode:'邮箱验证码',newPassword:'新密码',inviteCode:'邀请码',code:'动态验证码',name:'名称',species:'物种',subSpecies:'亚种',tagline:'一句话介绍',loreMarkdown:'背景故事',title:'标题',description:'描述',kind:'类型',tags:'标签',visibility:'可见范围',mediaIds:'媒体编号',contentMd:'正文',boardId:'版块编号',humanCreatedDeclared:'我确认这是人工原创作品',noAiTraining:'禁止 AI 训练',publishStatus:'发布状态',genderLabel:'性别',file:'选择文件',conventionId:'展会编号',comment:'评论',content:'内容',q:'搜索关键词'}
 function field(k,s={},req=false,pre='',value=''){
@@ -114,7 +365,12 @@ if(f.id==='addComment')return await addCommentSubmit(f)
 if(f.id==='dmComposeForm')return await dmComposeSubmit(f)
 if(f.id==='dmSend')return await dmSendSubmit(f)
 if(f.id==='reportForm')return await reportSubmit(f)
+if(f.id.startsWith('cvForm'))return await cvSubmit(f)
 if(f.id==='minorBirth')return await minorBirthSubmit(f)
+if(f.id==='idNameForm')return await idSaveName(f)
+if(f.id==='idBirthForm')return await idSaveBirth(f)
+if(f.id==='idSpeciesForm')return await idSaveSpecies(f)
+if(f.dataset.reg!=null)return await regSubmit(f,+f.dataset.reg)
 if(f.dataset.auth!=null){
 let n=+f.dataset.auth
 if(n===4){data.challengeToken=challenge;data.code=data.code.trim()}
@@ -122,7 +378,7 @@ let u=await api('auth/'+auth[n],'post',data,{},true)
 if(n===3){account(0);return notice('密码已重置，请重新登录',true)}
 if(u?.mfaRequired){challenge=u.mfaChallengeToken;return account(4)}
 if(!u?.accessToken)throw Error('未取得有效会话')
-challenge=null;save(u);dlg.close();if(['/notifications','/messages'].includes(location.pathname))return location.reload();load();notice('欢迎，'+u.username)
+challenge=null;authSuccess(u,'登录成功')
 }else if(f.dataset.op!=null)await submitOp(f,+f.dataset.op)
 else{
 let r=await api('search?q='+encodeURIComponent(data.q.trim()))
@@ -130,17 +386,15 @@ if(!f.isConnected)return
 let list=Object.entries(r||{}).flatMap(([k,v])=>Array.isArray(v)?v.map(x=>[k,x]):[])
 $('#hits').innerHTML=list.map(([k,x])=>'<details><summary>'+esc(title(x))+' · '+esc(k)+'</summary>'+format(x)+'</details>').join('')||'未找到相关内容'
 }
-}catch(err){notice(err.message)}finally{f.busy=false;b.disabled=false}
+}catch(err){notice(authErr(err))}finally{f.busy=false;b.disabled=false}
 })
 document.addEventListener('click',async e=>{
 let b=e.target.closest('[data-go]');if(!b)return
 let a=b.dataset.go,n=Number(a.match(/\d+$/)?.[0])
 let strong=b.matches('.primary,.dark,.card,nav button');b.classList.remove('pulse','heavy');void b.offsetWidth;b.classList.add(strong?'heavy':'pulse')
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate?.(strong?[13,22,9]:5)
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){try{navigator.vibrate?.(strong?[13,22,9]:5)}catch{}}
 try{
 if(/^(al|ab|af|cmLike|vote|zoom|share|options|react|comments|replyTo):/.test(a)||a==='sheetComments'||a==='sheetReactions')return feedClick(a,b)
-if(a==='menu')return location.assign('/tools')
-if(a.startsWith('tool-'))return location.assign('/tools?key='+encodeURIComponent(a.slice(5)))
 
 if(a==='morePeople')return modal('公开档案',items.map(x=>'<details class="toolItem"><summary>'+esc(x.name)+' · '+esc(x.species)+'</summary><p>'+esc(x.tagline||x.loreMarkdown||'')+'</p></details>').join(''))
 if(a==='calendar'||a==='species'||a==='makers'){eventMode=a;selectedDay='';return load()}
@@ -195,18 +449,30 @@ if(/^t\d/.test(a)){if(n===3&&!user)return account(0);page=0;board=null;tab=n;his
 if(a.startsWith('board')){history.replaceState(null,'','/community#forum');window.scrollTo(0,0);board=boards[n];gallery=false;page=3;tab=0;return load()}
 if(['grid','list'].includes(a)){gallery=a==='grid';return cards()}
 if(a==='retry'){dlg.close();return load()}
-if(/^a\d/.test(a))return account(n)
+if(/^a\d/.test(a)){const inCard=!!b.closest('.passDlg'),on=dlg.querySelector('.passTab.on');if(inCard&&on&&on.dataset.go===a)return;return account(n,!inCard)}
 if(a==='send'){
 if(Date.now()<delay)return notice('请稍后再发送验证码')
 let email=b.form.elements.email;if(!email.reportValidity())return
 b.disabled=true;try{await api('auth/otp/send','post',{email:email.value,purpose:{1:'REGISTER',2:'LOGIN',3:'PASSWORD_RESET'}[b.form.dataset.auth]},{},true);delay=Date.now()+60000;notice('验证码已发送',true)}finally{b.disabled=false}return}
 if(a==='me'){if(location.pathname!=='/community')return location.assign('/community#creators');return mePage()}
+if(a==='regBack')return regBack()
+if(a==='skipOnboard'){dlg.close();notice('欢迎，'+(user?.username||''),true);return}
+if(a==='regSend')return regSendCode()
+if(a==='regSkip')return regSkip()
+if(a==='passkey')return passkeyLogin()
+if(a==='passkeyBind')return passkeyBind()
+if(a==='editIdentity')return user?editIdentity(false):account(0)
+if(a.startsWith('idField:'))return idField(a.slice(8))
+if(a.startsWith('revokeDevice:'))return revokeDevice(a.slice(13))
+if(a==='revokeOthers')return revokeOthers()
+if(a.startsWith('delPasskey:'))return delPasskey(a.slice(11))
 if(a==='manageAccount')return user?manageAccount():account(0)
 if(a==='totp')return startTotp()
 if(a==='stopTotp')return showTotpDisable()
 if(a==='copySeed')return await copySeed(b)
 if(a==='doneTotp')return manageAccount()
 if(a==='meMenu')return meMenuSheet()
+if(a==='becomeCreator')return creatorApply()
 if(a==='history'||a==='comments')return activityPage(a)
 if(a==='clear-history'||a==='clear-comments'){
 const type=a.slice(6)
@@ -236,6 +502,7 @@ let d=x
 if(!page&&tab!==3){d=x.detail??=await readOnce('artworks/'+x.id);let media=d.mediaIds?.[0]||x.mediaIds?.[0];if(media)x.url??=await readOnce('media/'+media+'/urls')}
 modal(title(x),(x.url?'<img src="'+esc(x.url.displayUrl)+'">':'')+'<p>'+esc(x.description||x.loreMarkdown||x.tagline||x.contentMd)+'</p>'+(!page&&tab!==3?['点赞','收藏','查看评论'].map((s,i)=>btn(i===2?'talk'+n:'social'+i+'-'+n,s,'round')).join(''):'')+'<details><summary>查看全部资料</summary>'+format(d)+'</details>');return}
 await ready
+if(a==='openScanner')return openScannerPanel()
 if(a==='catalog')return catalog()
 if(a.startsWith('op'))return operation(n)
 let links={guidelines:'guidelines/current',announcements:'announcements',profile:'users/me',notifications:'notifications',bookmarks:'social/bookmarks',sessions:'auth/sessions/details'}
@@ -250,14 +517,15 @@ if(a.startsWith('social')){let j=+a[6],id=items[n].id;return openOp('social/artw
 }catch(err){notice(err.message)}
 })
 document.addEventListener('keydown',e=>{if(!dlg.open&&e.key==='/'&&!e.target.closest('input,textarea,[contenteditable]')){e.preventDefault();searchOpen('')}})
-new MutationObserver(()=>{document.querySelectorAll('button[data-go]:not([aria-label])').forEach(b=>{b.ariaLabel=b.textContent.trim()||({menu:'工具台',scan:'扫一扫',create:'发布',makers:'装师名录',meMenu:'我的设置',notifications:'消息',prevMonth:'上个月',nextMonth:'下个月',grid:'查看作品图片',list:'文字卡片',me:'我的账号',close:'关闭'}[b.dataset.go]||'轮播图 '+(Number(b.dataset.go.slice(-1))+1))})}).observe(document.body,{childList:true,subtree:true})
-if(location.pathname==='/tools')toolsPage()
-else if(location.pathname==='/library')libraryPage()
+new MutationObserver(()=>{document.querySelectorAll('button[data-go]:not([aria-label])').forEach(b=>{b.ariaLabel=b.textContent.trim()||({scan:'扫码登录',openScanner:'扫一扫',create:'发布',makers:'装师名录',meMenu:'我的设置',notifications:'消息',prevMonth:'上个月',nextMonth:'下个月',grid:'查看作品图片',list:'文字卡片',me:'我的账号',close:'关闭'}[b.dataset.go]||'轮播图 '+(Number(b.dataset.go.slice(-1))+1))})}).observe(document.body,{childList:true,subtree:true})
+if(location.pathname==='/library')libraryPage()
 else if(location.pathname==='/messages')messagesPage()
 else if(location.pathname==='/notifications')notificationsPage()
 else if(location.pathname==='/safety')safetyPage()
 else if(location.pathname==='/search')searchPage()
 else if(location.pathname==='/qr')qrConfirmPage()
+else if(location.pathname==='/admin')adminPage()
+else if(location.pathname.startsWith('/u/'))profileUserPage()
 else if(portal)frontPage()
 else{
 let initial=['square','profiles','events','forum','creators'].indexOf(location.hash.slice(1))
@@ -292,6 +560,5 @@ else if(e.key==='d')location.assign('/community')
 else if(e.key==='c')location.assign('/community#creators')
 })
 
-watchRegisterCard()
-
-
+dlg.addEventListener('close',()=>{if(typeof qrStop==='function')qrStop();if(passMotionCleanup){passMotionCleanup();passMotionCleanup=null}})
+dlg.addEventListener('click',e=>{if(dlg.classList.contains('passDlg')&&e.target===dlg)dlg.close()})

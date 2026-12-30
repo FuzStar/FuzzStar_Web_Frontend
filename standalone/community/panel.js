@@ -147,14 +147,25 @@ start=null
 },{passive:true})
 })
 function meMenuSheet(){
-modal('我的设置',btn('manageAccount',icon('user')+'账号管理'+icon('chevronRight'),'accountLink')+[
-['history','history','观看历史'],['comments','comment','我的评论'],['safety','shield','未成年人保护'],
+const top=btn('editIdentity',icon('idcard')+'编辑信息'+icon('chevronRight'),'accountLink')+btn('manageAccount',icon('user')+'账号管理'+icon('chevronRight'),'accountLink')+'<div id="settingsAdminSlot"></div>'
+const rows=[
+['becomeCreator','paw','成为创作者'],['history','history','观看历史'],['comments','comment','我的评论'],['safety','shield','未成年人保护'],
 ['guide','bookmark','社区规范'],['site','home','回到首页'],user?['logout','logout','退出账号']:['a0','user','登录账号']
-].map(([a,ic,label])=>btn(a,icon(ic)+label+icon('chevronRight'),'settingRow')).join(''))
-const qrClose=dlg.querySelector('[data-go="close"]');if(qrClose){qrClose.dataset.go='scan';qrClose.innerHTML=icon('scan');qrClose.setAttribute('aria-label','扫一扫')}
-openDrawer()
+].map(([a,ic,label])=>btn(a,icon(ic)+label+icon('chevronRight'),'settingRow')).join('')
+modal('我的设置','<div class="settingsList">'+top+'</div><div class="settingsList settingsListSub">'+rows+'</div>')
+dlg.classList.add('fullDlg')
+if(user){
+ api('users/me').then(p=>{
+  const slot=$('#settingsAdminSlot');if(!slot?.isConnected)return
+  const role=p?.role||'USER'
+  if(role==='ADMIN'||role==='MODERATOR'){
+   slot.innerHTML=btn('xadm:home',icon('shield')+(role==='ADMIN'?'进入管理员后台':'进入审核后台')+icon('chevronRight'),'settingRow adminEntry')
+  }
+ }).catch(()=>{})
+}
 }
 symbols.history='<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/>'
+symbols.idcard='<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.6 15.6c.5-1.8 1.5-2.7 2.9-2.7s2.4.9 2.9 2.7M14 9.5h4M14 13h3"/>'
 symbols.bars='<path d="M3 6h18M3 12h18M3 18h18"/>'
 function activityPage(type){
 if(!user)return account(0)
@@ -316,6 +327,7 @@ return
 if(!el||!el.isConnected)return
 if(!d){el.innerHTML='<p>暂无内容</p>';return}
 await renderReader(el,d)
+if(el.isConnected&&/^users\/[^/]+\/profile$/.test(path)&&d.username)el.insertAdjacentHTML('afterbegin','<div class="pfJump">'+btn('pf:u:'+d.username,icon('user')+'查看主页','primary')+'</div>')
 if(el.isConnected&&/^fursonas\/\d+$/.test(path)){
 const forms=await readOnce('profile-showcase/'+path+'/forms').catch(()=>[])
 if(el.isConnected&&asList(forms).length)el.insertAdjacentHTML('beforeend','<h3>其他形态</h3>'+asList(forms).map(x=>'<details class="toolItem"><summary>'+esc(x.formName)+'</summary><p>'+esc(x.description||'暂未填写介绍')+'</p></details>').join(''))
@@ -2691,10 +2703,140 @@ var qrcode = function() {
 }));
 
 ;
+function accDeviceName(label){
+const raw=String(label||'未知设备')
+const m=raw.match(/(Edge|Chrome|Firefox|Safari)\/([\d.]+).*?(Windows|Macintosh|Mac OS|Linux|Android|iPhone|iPad)/i)
+if(m)return m[1]+' · '+m[3].replace('Macintosh','macOS').replace('Mac OS','macOS')
+return raw.length>54?raw.slice(0,54)+'…':raw
+}
+function accWhen(v){
+if(!v)return '—'
+const d=new Date(v)
+return Number.isNaN(d.getTime())?'—':d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+}
 function manageAccount(){
-modal('账号管理',btn('meMenu',icon('arrowLeft')+'我的设置','link')+btn('totp',icon('shield')+'两步验证'+icon('chevronRight'),'accountLink'))
-openDrawer()
-accountExtras()
+modal('账号管理','<div class="accHub">'
++'<section class="accSec"><div class="accHead"><h3>登录设备</h3><button type="button" class="accLink" data-go="revokeOthers">退出其他设备</button></div><div id="accDevices" class="accList"><div class="empty">加载中…</div></div></section>'
++'<section class="accSec"><div class="accHead"><h3>安全验证</h3></div><div class="accActions">'+btn('totp',icon('shield')+'两步验证'+icon('chevronRight'),'accountLink')+btn('passkeyBind',icon('fingerprint')+'本机验证'+icon('chevronRight'),'accountLink')+'</div><div id="accPasskeys" class="accList"></div></section>'
++'</div>')
+dlg.classList.add('fullDlg')
+loadAccountDevices()
+loadPasskeys()
+}
+async function loadAccountDevices(){
+const box=$('#accDevices');if(!box)return
+try{
+const list=await api('auth/sessions/details')
+if(!box.isConnected)return
+box.innerHTML=(Array.isArray(list)?list:[]).map(d=>{
+const cur=user&&String(d.familyId)===String(user.sessionFamilyId)
+return '<div class="accRow"><div class="accRowMain"><b>'+esc(accDeviceName(d.deviceLabel))+(cur?' <span class="accTag">当前设备</span>':'')+'</b><small>'+esc(d.deviceLabel||'未知设备')+' · 最近活跃 '+esc(accWhen(d.lastUsedAt))+'</small></div>'+(cur?'':'<button type="button" class="accDanger" data-go="revokeDevice:'+esc(d.familyId)+'">下线</button>')+'</div>'
+}).join('')||'<div class="empty">暂无登录设备</div>'
+}catch(e){if(box.isConnected)box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+async function loadPasskeys(){
+const box=$('#accPasskeys');if(!box)return
+try{
+const list=await api('auth/passkeys')
+if(!box.isConnected)return
+box.innerHTML=(Array.isArray(list)?list:[]).map(p=>'<div class="accRow"><div class="accRowMain"><b>'+esc(p.label||'本机设备')+'</b><small>'+esc(p.algorithm||'')+' · 绑定于 '+esc(accWhen(p.createdAt))+'</small></div><button type="button" class="accDanger" data-go="delPasskey:'+esc(p.id)+'">移除</button></div>').join('')||'<div class="empty">还没有绑定本机验证</div>'
+}catch(e){if(box.isConnected)box.innerHTML=''}
+}
+async function revokeDevice(id){
+if(!id)return
+if(!confirm('确认下线这台设备？'))return
+try{await api('auth/sessions/'+encodeURIComponent(id),'delete');notice('设备已下线',true);loadAccountDevices()}catch(e){notice(e.message)}
+}
+async function revokeOthers(){
+if(!user?.sessionFamilyId)return notice('无法识别当前设备')
+if(!confirm('确认退出除当前设备以外的所有设备？'))return
+try{
+const r=await api('auth/sessions/others?keepFamilyId='+encodeURIComponent(user.sessionFamilyId),'delete')
+notice('已下线 '+((r&&r.revokedCount)||0)+' 台设备',true)
+loadAccountDevices()
+}catch(e){notice(e.message)}
+}
+async function delPasskey(id){
+if(!id)return
+if(!confirm('确认移除这台设备的验证？'))return
+try{await api('auth/passkeys/'+encodeURIComponent(id),'delete');notice('已移除',true);loadPasskeys()}catch(e){notice(e.message)}
+}
+let identityState={me:null,fursona:null,onboard:false}
+async function editIdentity(onboard){
+const keep=onboard===undefined?!!identityState.onboard:!!onboard
+modal(keep?'完善资料':'编辑信息','<div class="idSheet"><div class="empty">加载中…</div></div>')
+dlg.classList.add('fullDlg')
+try{
+const me=await api('users/me')
+let fs=null
+if(me.primaryFursonaId){try{fs=await api('fursonas/'+me.primaryFursonaId)}catch{}}
+identityState={me,fursona:fs,onboard:keep}
+renderIdentity()
+}catch(e){const box=dlg.querySelector('.idSheet');if(box)box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+function renderIdentity(){
+const box=dlg.querySelector('.idSheet');if(!box||!identityState.me)return
+const me=identityState.me,fs=identityState.fursona
+const initial=Array.from(me.nickname||me.username||'星')[0]
+box.innerHTML='<div class="idCard"><div class="idCardTop"><span>星绒社区 · XINGRONG</span><span>@'+esc(me.username||'')+'</span></div>'
++'<div class="idCardBody"><button type="button" class="idAva" data-go="idField:avatar" aria-label="更换头像">'+esc(initial)+'</button>'
++'<div class="idInfo"><button type="button" class="idName" data-go="idField:name"><b>'+esc(me.nickname||me.username||'未设置昵称')+'</b><small>点击修改昵称</small></button>'
++'<div class="idMeta"><button type="button" data-go="idField:birth"><small>出生</small><b>'+esc(String(me.birthday||'').slice(0,10)||'未设置')+'</b></button><button type="button" data-go="idField:species"><small>物种</small><b>'+esc(fs?.species||'未设置')+'</b></button></div>'
++'<p class="idBio">'+esc(me.bio||'写一句你的自我介绍。')+'</p></div></div>'
++'<div class="idCardFoot"><span>FuzzStar</span><span>ID · '+esc(me.id??me.userId??'')+'</span></div></div>'
++'<div class="idActions">'+(identityState.onboard?btn('skipOnboard','跳过','round'):'')+btn('editProfile','更多资料','round')+'</div>'
+if(me.avatarMediaId)mediaImage(me.avatarMediaId).then(src=>{const a=dlg.querySelector('.idAva');if(src&&a)a.innerHTML='<img alt="" src="'+esc(src)+'">'}).catch(()=>{})
+}
+function idField(kind){
+if(kind==='avatar'){
+const input=document.createElement('input')
+input.type='file';input.accept='image/png,image/jpeg,image/webp'
+input.onchange=async()=>{
+const file=input.files&&input.files[0]
+if(!file)return
+try{
+const m=await uploadMedia(file)
+const id=m?.id??m?.mediaId??m?.media?.id
+if(id==null)throw Error('上传失败')
+await api('users/me','put',{avatarMediaId:id})
+notice('头像已更新',true);editIdentity()
+}catch(e){notice(e.message)}
+}
+input.click();return
+}
+const me=identityState.me||{}
+if(kind==='name'){
+modal('修改昵称','<form id="idNameForm"><label>昵称<input name="nickname" maxlength="64" required value="'+esc(me.nickname||'')+'"></label><button class="primary">保存</button></form>')
+return
+}
+if(kind==='birth'){
+modal('修改出生日期','<form id="idBirthForm"><label>出生日期<input type="date" name="birthday" required value="'+esc(String(me.birthday||'').slice(0,10))+'"></label><label class="idCheck"><input type="checkbox" name="showBirthday" '+(me.showBirthday!==false?'checked':'')+'> 在主页显示</label><button class="primary">保存</button></form>')
+return
+}
+if(kind==='species'){
+const fs=identityState.fursona
+if(!fs)return notice('还没有设子档案，先在“我的”里新建一个')
+modal('修改物种','<form id="idSpeciesForm"><label>物种<input name="species" maxlength="64" required value="'+esc(fs.species||'')+'"></label><button class="primary">保存</button></form>')
+}
+}
+async function idSaveName(f){
+const nickname=f.elements.nickname.value.trim()
+if(!nickname)throw Error('请输入昵称')
+await api('users/me','put',{nickname})
+notice('昵称已更新',true);editIdentity()
+}
+async function idSaveBirth(f){
+const birthday=f.elements.birthday.value
+if(!birthday)throw Error('请选择日期')
+await api('users/me','put',{birthday,showBirthday:!!f.elements.showBirthday.checked})
+notice('出生日期已更新',true);editIdentity()
+}
+async function idSaveSpecies(f){
+const species=f.elements.species.value.trim()
+if(!species)throw Error('请输入物种')
+if(!identityState.fursona)throw Error('没有可修改的设子档案')
+await api('fursonas/'+identityState.fursona.id,'put',{species,changeSummary:'更新物种'})
+notice('物种已更新',true);editIdentity()
 }
 function totpPage(body){
 modal('两步验证','<section id="totpPanel">'+body+'</section>')

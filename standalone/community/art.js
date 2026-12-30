@@ -2,10 +2,17 @@ const brand="<svg\r\n    width=\"44\"\r\n    height=\"44\"\r\n    viewBox=\"0 0 
 function icon(n){return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">'+symbols[n]+'</svg>'}
 let boards=[],board=null
 symbols.explore='<path d="M2.5 5.5 9 3l6 2.5L21.5 3v15.5L15 21l-6-2.5L2.5 21zM9 3v15.5M15 5.5V21"/>'
-const dockItems=[[5,'发现','compass'],[0,'广场','image'],[2,'探索','explore'],[4,'创作者','user']]
+const dockItems=[[5,'发现','compass'],[0,'广场','image'],[2,'探索','explore'],[4,'我的','user']]
 function bar(){
-$('#top').innerHTML=logo()+btn(user?'me':'a0',user?icon('user'):'登录','push round')+btn('menu',icon('grid'),'round')+btn('scan',icon('scan'),'round')+btn('notifications',icon('bell'),'round notif'+(typeof unreadCount==='number'&&unreadCount>0?' dot':''))+btn('search',icon('search')+'<span>搜索</span>','primary searchTopBtn')
-let dock=$('nav')
+const isAdm=location.pathname==='/admin'
+if(isAdm){
+$('#top').innerHTML=logo()+btn(user?'me':'a0',user?icon('user'):'登录','push round')
+const dock=$('nav')
+if(typeof admState!=='undefined'&&admState.groups&&admState.groups.length)return admDock()
+dock.hidden=true;dock.classList.remove('admNav');dock.innerHTML='';return
+}
+$('#top').innerHTML=logo()+btn(user?'me':'a0',user?icon('user'):'登录','push round')+btn('notifications',icon('bell'),'round notif'+(typeof unreadCount==='number'&&unreadCount>0?' dot':''))+btn('search',icon('search')+'<span>搜索</span>','primary searchTopBtn')
+let dock=$('nav');dock.hidden=false;dock.classList.remove('admNav')
 if(!dock.children.length)dock.innerHTML='<i></i>'+dockItems.map(([p,t,ic])=>btn('p'+p,icon(ic)+t)).join('')
 let active=Math.max(0,dockItems.findIndex(([p])=>p===page||(p===0&&page===3)));dock.style.setProperty('--index',active)
 dock.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===active);b.setAttribute('aria-current',i===active?'page':'false')})

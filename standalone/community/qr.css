@@ -15,14 +15,9 @@ dialog .qrPanel{display:flex;flex-direction:column;gap:14px;align-items:center;p
 .qrStatus{margin:0;font-size:13px;color:#8a6a58;text-align:center}
 .qrStatus[data-tone=ok]{color:#1a8a4a}
 .qrStatus[data-tone=error]{color:#c0392b}
-.qrCodeRow{display:flex;align-items:baseline;gap:8px}
-.qrCodeRow small{color:#a08b7e}
-.qrCodeRow b{font:600 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;color:#3a2a22}
 .qrActions{display:flex;align-items:center;gap:12px}
 .qrActions .primary{padding:10px 18px;border-radius:14px}
 .qrHint{max-width:280px;text-align:center;line-height:1.55;color:#a08b7e}
-.qrEntryBtn{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#fff4ec,#ffe8d9);color:#a84312;font-size:15px;margin-bottom:12px;border:1px solid #ffdcc7}
-.qrEntryBtn small{display:block;font-size:11px;color:#b88468;margin-top:2px}
 .qrConfirm{max-width:420px;margin:12vh auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
 .qrPassIcon{width:64px;height:64px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#fff3e8,#ffe0cc);color:#c2500c;box-shadow:0 10px 24px rgba(150,70,20,.14)}
 .qrPassIcon svg{width:30px;height:30px}
@@ -33,3 +28,242 @@ dialog .qrPanel{display:flex;flex-direction:column;gap:14px;align-items:center;p
 .qrConfirmMsg{min-height:20px;font-size:13px}
 .qrConfirmMsg[data-tone=ok]{color:#1a8a4a}
 .qrConfirmMsg[data-tone=error]{color:#c0392b}
+.qrPayload{max-width:280px;word-break:break-all;font:11px/1.4 ui-monospace,monospace;color:#b09a8c;text-align:center}
+
+/* ---------- 全屏扫一扫（摄像头取景框，不是生成二维码） ---------- */
+body.scanOpen{overflow:hidden}
+dialog.scanOverlay{position:fixed;inset:0;z-index:9999;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;display:flex;flex-direction:column;background:#070707;color:#fff;overflow:hidden;animation:scanIn .2s ease-out both}
+dialog.scanOverlay[open]{display:flex}
+dialog.scanOverlay::backdrop{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+@keyframes scanIn{from{opacity:0}to{opacity:1}}
+.scanTop{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(#000a,#0000)}
+.scanTop b{font-size:17px;font-weight:650;letter-spacing:.02em}
+.scanRoundBtn{width:42px;height:42px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;color:#fff;backdrop-filter:blur(8px)}
+.scanRoundBtn svg{width:22px;height:22px}
+.scanRoundBtn.on{background:#fff;color:#111}
+.scanStage{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+.scanVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.scanMask{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.scanFrame{position:relative;width:min(68vw,280px);aspect-ratio:1;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.46)}
+.scanFrame .sc{position:absolute;width:28px;height:28px;border:3px solid #fff;border-radius:5px}
+.scanFrame .sc.a{left:-2px;top:-2px;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+.scanFrame .sc.b{right:-2px;top:-2px;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+.scanFrame .sc.c{left:-2px;bottom:-2px;border-right:0;border-top:0;border-radius:0 0 0 14px}
+.scanFrame .sc.d{right:-2px;bottom:-2px;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.scanLaser{position:absolute;left:10px;right:10px;top:8%;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffffff00,#fff,#ffffff00);box-shadow:0 0 14px #ffffffcc;animation:scanLaser 2.1s ease-in-out infinite alternate}
+@keyframes scanLaser{from{top:8%}to{top:90%}}
+.scanHint{position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#ffffffd6;text-shadow:0 1px 4px #000}
+.scanError{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(78vw,320px);padding:18px 16px;border-radius:18px;background:#161616e8;border:1px solid #ffffff24;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.scanError[hidden]{display:none}
+.scanError b{font-size:15px}
+.scanError small{font-size:12px;line-height:1.6;color:#ffffffa6}
+.scanError button{margin-top:6px;padding:9px 18px;border:0;border-radius:999px;background:#fff;color:#111;font-weight:650}
+
+.scanBottom{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:18px 38px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
+.scanAction{display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;color:#fff;font-size:12px}
+.scanAction svg{width:52px;height:52px;padding:14px;border-radius:50%;background:#ffffff1f;box-sizing:border-box;backdrop-filter:blur(8px)}
+.scanAction:active svg{background:#ffffff33}
+.scanFile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.scanOverlay.hide .scanTop,.scanOverlay.hide .scanBottom{visibility:hidden}
+.scanOverlay.hide .scanMask{display:none}
+.scanOverlay.hide .scanHint,.scanOverlay.hide .scanError{display:none}
+.scanSheet{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:24px;background:#000c;backdrop-filter:blur(8px)}
+.scanSheet[hidden]{display:none}
+.scanSheetCard{width:min(88vw,360px);padding:24px 20px 20px;border-radius:24px;background:#fff;color:#1b1c1f;text-align:center;box-shadow:0 24px 60px #0008}
+.scanSheetIcon{width:58px;height:58px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:#f4f4f4;color:#1b1c1f}
+.scanSheetIcon svg{width:28px;height:28px}
+.scanSheetCard h3{margin:0 0 8px;font-size:18px}
+.scanSheetText{margin:0;padding:10px 12px;border-radius:12px;background:#f7f5f3;color:#6b5e55;font-size:12px;line-height:1.5;word-break:break-all;max-height:110px;overflow:auto}
+.scanSheetMsg{min-height:18px;margin:10px 0 0;font-size:12.5px;color:#7a6458}
+.scanSheetMsg[data-tone=ok]{color:#1a8a4a;font-weight:600}
+.scanSheetMsg[data-tone=error]{color:#c0392b}
+.scanSheetActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.scanSheetActions button{padding:10px 16px;border:0;border-radius:12px;background:#f2efec;color:#31241b;font-size:13px;font-weight:600}
+.scanSheetActions .primary{background:#111;color:#fff}
+.scanSheetCard .scanRoundBtn{display:none}
+@media(max-width:360px){.scanBottom{padding-left:26px;padding-right:26px}.scanAction svg{width:46px;height:46px;padding:12px}}
+
+/* ---------- 登录弹窗：一张有质感的卡片 ---------- */
+dialog.passDlg{position:fixed;inset:0;margin:auto;background:transparent;border:0;box-shadow:none;padding:0;width:min(398px,92vw);height:min(640px,88dvh);max-width:none;max-height:none;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+body:has(dialog.passDlg[open]){overflow:hidden}
+dialog.passDlg::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+dialog.passDlg[open]{animation:none}
+.passStage{position:relative;width:100%;height:100%;perspective:1500px;animation:passIn .62s cubic-bezier(.16,.9,.25,1) both}
+.passFloat{width:100%;height:100%;animation:passFloat 7s 1s ease-in-out infinite}
+.passTilt{width:100%;height:100%;transform-style:preserve-3d;transition:transform .18s ease-out;will-change:transform}
+.passFlip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.22,.8,.2,1)}
+.passFlip.ok{transform:rotateY(180deg)}
+.passFace{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;padding:22px 22px 18px;border-radius:30px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;color:#fff;background:linear-gradient(155deg,#ff9d33 0%,#ff7a19 36%,#f25906 68%,#d94304 100%);box-shadow:0 34px 80px rgba(120,40,0,.36),0 10px 26px rgba(80,26,0,.2)}
+.passFace::-webkit-scrollbar{display:none}
+.passFace.back{transform:rotateY(180deg);justify-content:center;align-items:center;text-align:center;background:linear-gradient(160deg,#ff9a2f 0%,#f4650d 42%,#dd4703 74%,#c63800 100%)}
+.passAura{position:absolute;inset:-20% -30% auto auto;width:90%;height:70%;background:radial-gradient(circle at 60% 40%,#fff5 0%,#fff0 62%);pointer-events:none;z-index:0}
+.passConstellation{position:absolute;right:-58px;top:-18px;width:76%;height:auto;opacity:.52;pointer-events:none;z-index:0}
+.passConstellation path{fill:none;stroke:#fff;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
+.passConstellation .psMain{stroke-width:1.35;stroke-dasharray:1100;stroke-dashoffset:1100;animation:passDraw 1.7s .25s cubic-bezier(.3,.8,.3,1) forwards}
+.passConstellation .psChord{stroke-opacity:.55;stroke-dasharray:420;stroke-dashoffset:420;animation:passDraw 1.5s .55s cubic-bezier(.3,.8,.3,1) forwards}
+.passConstellation .psSpark{stroke-opacity:.7}
+.passConstellation circle{fill:#fff;fill-opacity:.85;opacity:0;animation:passDot .5s .9s ease-out forwards}
+.passFace.front:after{content:'';position:absolute;inset:-40% -60%;background:linear-gradient(112deg,transparent 40%,#ffffff38 47%,#ffffff12 51%,transparent 58%);transform:translateX(-38%) rotate(6deg);animation:passSheen 8s 1.6s ease-in-out infinite;pointer-events:none;z-index:1}
+.passTop,.passHead,.passBody,.passError,.passTabs,.passFoot,.passSeal,.passFace.back h2,.passWelcome,.passFace.back small{position:relative;z-index:2}
+.passTop{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.passBrand{display:inline-flex;align-items:center;gap:7px;font:650 11px/1 system-ui;letter-spacing:2.4px;color:#fff;opacity:.92}
+.passMark{width:15px;height:15px;fill:#fff;opacity:.95}
+.passClose{position:absolute;top:18px;right:18px;z-index:6;width:32px;height:32px;padding:0;border-radius:50%;background:#ffffff24;color:#fff;border:1px solid #ffffff3d;display:grid;place-items:center}
+.passClose svg{width:16px;height:16px}
+.passHead{width:100%;margin-top:22px}
+.passHead small{font-size:10.5px;letter-spacing:2.2px;opacity:.7}
+.passHead h2{font-size:27px;line-height:1.15;margin:7px 0 6px;letter-spacing:-.02em;font-weight:700;text-shadow:0 2px 14px #a52e0033}
+.passHead p{margin:0;font-size:12.5px;line-height:1.5;opacity:.78}
+.passBody{width:100%;margin-top:18px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;color:#fff}
+.passBody::-webkit-scrollbar{display:none}
+.passBody.swap{animation:passSwap .3s cubic-bezier(.2,.9,.25,1)}
+@keyframes passSwap{from{opacity:.35;transform:translateX(9px)}to{opacity:1;transform:none}}
+.passLead{margin:0 0 12px;font-size:12.5px;opacity:.82;line-height:1.5}
+.passDlg .passBody label{display:block;margin-top:12px;font-size:12px;font-weight:600;letter-spacing:.02em;color:#fff;opacity:.92}
+.passDlg .passBody input,.passDlg .passBody textarea,.passDlg .passBody select{width:100%;margin-top:6px;padding:12px 13px;border-radius:12px;border:1px solid #ffffff45;background:#ffffff1c;color:#fff;font-size:15px;line-height:1.2;outline:0;box-shadow:inset 0 1px 0 #ffffff1f;transition:border-color .18s,background .18s,box-shadow .18s}
+.passDlg .passBody input::placeholder{color:#ffffff85}
+.passDlg .passBody input:focus,.passDlg .passBody textarea:focus,.passDlg .passBody select:focus{border-color:#fff;background:#ffffff2b;box-shadow:0 0 0 3px #ffffff26}
+.passDlg .passBody select option{color:#3a1a06;background:#fff}
+.passDlg .passBody .round{margin-top:7px;padding:7px 11px;border-radius:9px;background:#ffffff1f;border:1px solid #ffffff3d;color:#fff;font-size:11.5px}
+.passSubmit{width:100%;margin-top:18px;padding:14px 16px;border-radius:14px;background:#fff;color:#d44704;font-size:15.5px;font-weight:700;box-shadow:0 12px 26px #7d24001f;transition:transform .16s,box-shadow .16s,background .16s}
+.passSubmit:hover{transform:translateY(-1px);box-shadow:0 16px 32px #7d240029}
+.passSubmit:active{transform:translateY(0)}
+.passSubmit:disabled{opacity:.6;transform:none}
+.passDevice{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:9px;padding:5px 6px;border-radius:8px;background:transparent;border:0;color:#ffffffd6;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.passDevice svg{width:17px;height:17px}
+.passDevice:hover{background:transparent;color:#fff}
+.passError:empty{display:none}
+.passDlg .passError{margin:10px 0 0;padding:8px 11px;border-radius:10px;background:#8d1b00b8;color:#fff;font-size:12px;line-height:1.4}
+.passDlg .passError[data-tone=ok]{background:#0e6b3ea8}
+.passTabs{display:flex;gap:2px;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff2e;overflow-x:auto;scrollbar-width:none;flex:none}
+.passTabs::-webkit-scrollbar{display:none}
+.passTab{flex:none;padding:7px 9px;border-radius:999px;color:#ffffffa8;font-size:12px;white-space:nowrap;transition:background .18s,color .18s,box-shadow .18s}
+.passTab:hover{color:#fff;background:#ffffff14}
+.passTab.on{color:#fff;background:#ffffff2e;box-shadow:inset 0 0 0 1px #ffffff3d}
+.passFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:9.5px;letter-spacing:.08em;color:#ffffff8a;flex:none}
+.passDlg .qrPanel{gap:10px;padding:0}
+.passDlg .qrHead{color:#fff;font-size:12px}
+.passDlg .qrDot{background:#fff;box-shadow:0 0 0 4px #ffffff2b}
+.passDlg .qrFrame{width:min(56vw,204px);padding:10px;border-radius:20px;background:#fff;box-shadow:0 16px 34px #7d24002b}
+.passDlg .qrStatus{color:#fff;font-size:12.5px}
+.passDlg .qrStatus[data-tone=ok]{color:#d9ffe2}
+.passDlg .qrStatus[data-tone=error]{color:#ffe1d7}
+.passDlg .qrActions{gap:8px}
+.passQrRefresh,.passQrCancel{padding:9px 13px;border-radius:11px;font-size:12.5px}
+.passQrRefresh{background:#fff;color:#d44704;font-weight:650}
+.passQrCancel{background:#ffffff1c;border:1px solid #ffffff3d;color:#fff}
+.passSeal{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;color:#fff;box-shadow:inset 0 0 0 4px #ff8a1f,inset 0 0 0 5px #ffffff66;margin-bottom:14px}
+.passSeal svg{width:34px;height:34px}
+.passFace.back h2{font-size:27px;margin:0 0 6px;letter-spacing:.02em}
+.passWelcome{margin:0;font-size:15px;opacity:.92}
+.passFace.back small{display:block;margin-top:7px;font-size:11.5px;letter-spacing:.08em;opacity:.66}
+.passBurst{position:absolute;inset:0;pointer-events:none;z-index:3}
+.passBurst i{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff;opacity:0}
+.passFlip.ok .passSeal{animation:passStamp .6s .55s cubic-bezier(.2,1.3,.4,1) both}
+.passFlip.ok .passBurst i{animation:passBurst .9s .5s ease-out both}
+@keyframes passIn{from{opacity:0;transform:translateY(46px) scale(.94) rotateX(10deg)}to{opacity:1;transform:none}}
+@keyframes passFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes passDraw{to{stroke-dashoffset:0}}
+@keyframes passDot{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+@keyframes passSheen{0%,62%{transform:translateX(-45%) rotate(6deg)}78%,100%{transform:translateX(45%) rotate(6deg)}}
+@keyframes passStamp{0%{transform:scale(1.8);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes passBurst{0%{opacity:.9;transform:rotate(calc(var(--i)*36deg)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(calc(var(--i)*36deg)) translateY(-108px) scale(.2)}}
+@media(max-width:390px){
+.passStage{width:100%;height:100%}
+.passFace{padding:18px 17px 14px;border-radius:26px}
+.passHead{margin-top:16px}
+.passHead h2{font-size:24px}
+.passTab{font-size:11.5px;padding:7px 8px}
+.passDlg .qrFrame{width:min(60vw,190px)}
+}
+@media(prefers-reduced-motion:reduce){
+.passStage,.passFloat{animation:none}
+.passTilt,.passFlip{transition:none}
+.passConstellation .psMain,.passConstellation .psChord,.passConstellation circle,.passFace.front:after,.passFlip.ok .passSeal,.passFlip.ok .passBurst i{animation:none}
+}
+
+
+/* ---------- 账号管理：登录设备与安全验证 ---------- */
+.accHub{display:flex;flex-direction:column;gap:22px;width:100%;max-width:680px;margin:0 auto}
+.accSec h3{font-size:16px;margin:0;color:#1b1c1f}
+.accHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.accLink{background:none;border:0;color:#c2520c;font-size:12.5px;padding:4px}
+.accList{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.accRow{display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid #ecebea;border-radius:14px;background:#fff}
+.accRowMain{flex:1;min-width:0}
+.accRowMain b{display:block;font-size:14px;font-weight:620;color:#1b1c1f}
+.accRowMain small{display:block;margin-top:3px;color:#8a8681;font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}
+.accTag{display:inline-block;padding:2px 7px;border-radius:999px;background:#fff1e6;color:#b3490a;font-size:10px;font-weight:600;vertical-align:1px}
+.accDanger{flex:none;padding:7px 11px;border-radius:9px;background:#fff3ec;color:#b23c08;font-size:12px;border:1px solid #ffdcc7}
+.accDanger:hover{background:#ffe6d6}
+.accActions{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.accHub .accountLink{margin:4px 0}
+@media(max-width:420px){.accRow{align-items:flex-start}.accDanger{margin-top:2px}}
+
+/* ---------- 编辑信息卡：可点击字段 ---------- */
+.idSheet{display:flex;flex-direction:column;gap:14px;width:100%;max-width:520px;margin:0 auto}
+.idCard{border-radius:22px;overflow:hidden;background:#fff;border:1px solid #ecebea;box-shadow:0 16px 40px #1b14100f}
+.idCardTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:linear-gradient(135deg,#ff8a1a,#e94e04);color:#fff;font-size:10.5px;letter-spacing:.1em}
+.idCardBody{display:flex;gap:15px;padding:18px 16px 14px}
+.idAva{flex:none;width:76px;height:76px;border-radius:22px;background:#fff2e6;color:#c2500c;font-size:27px;font-weight:700;display:grid;place-items:center;overflow:hidden;border:1px solid #ffe0c8;padding:0}
+.idAva img{width:100%;height:100%;object-fit:cover}
+.idAva:hover{border-color:#ffbb8a}
+.idInfo{flex:1;min-width:0}
+.idName{display:block;width:100%;text-align:left;background:none;border:0;padding:0}
+.idName b{display:block;font-size:20px;line-height:1.2;color:#1b1c1f;overflow-wrap:anywhere}
+.idName small{display:block;margin-top:3px;font-size:11px;color:#9a8d82}
+.idMeta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.idMeta button{text-align:left;background:#faf8f6;border:1px solid #eee7e1;border-radius:12px;padding:9px 10px;min-width:0}
+.idMeta button:hover{background:#fff4ea;border-color:#f0d5c2}
+.idMeta small{display:block;font-size:10.5px;color:#9a8d82}
+.idMeta b{display:block;margin-top:3px;font-size:13px;color:#2a1a10;overflow-wrap:anywhere}
+.idBio{margin:10px 0 0;font-size:11.5px;line-height:1.55;color:#8a7a6e;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idCardFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px dashed #eee3d9;font-size:9.5px;letter-spacing:.1em;color:#a08b7e}
+.idActions{display:flex;justify-content:flex-end;gap:10px}
+.idCheck{display:flex!important;align-items:center;gap:8px;margin-top:12px!important}
+.idCheck input{width:auto!important;margin:0!important}
+@media(max-width:420px){.idCardBody{gap:12px;padding:15px 13px 12px}.idAva{width:64px;height:64px;border-radius:19px}.idName b{font-size:18px}.idMeta{grid-template-columns:1fr}}
+
+
+/* 注册步骤：仍然在原本的弹窗卡片里 */
+.passDlg .regSteps{display:flex;gap:5px;margin-bottom:14px}
+.passDlg .regSteps i{height:3px;border-radius:2px;background:#ffffff38;flex:1}
+.passDlg .regSteps i.on{background:#fff}
+.passDlg .regWiz{display:flex;flex-direction:column;min-height:0}
+.passDlg .regBars{display:flex;gap:5px;margin-bottom:12px}
+.passDlg .regBars i{height:3px;border-radius:2px;background:#ffffff38;flex:1}
+.passDlg .regBars i.on{background:#fff}
+.passDlg .regLead{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#ffffffd9}
+.passDlg .regCodeRow{position:relative;display:block;margin-top:6px}
+.passDlg .regCodeRow input{width:100%;margin:0;padding-right:104px}
+.passDlg .regSend{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border-radius:9px;background:#ffffff1f;border:1px solid #ffffff3d;color:#fff;font-size:11.5px;white-space:nowrap}
+.passDlg .regSend:disabled{opacity:.55}
+.passDlg .regNav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.passDlg .regNav .passSubmit{width:auto;min-width:132px;margin:0;padding:12px 20px}
+.passDlg .regNav .regBackLink{width:auto;margin:0;padding:10px 2px;background:none;border:0;color:#ffffffcc;font-size:13px;text-decoration:none}
+.passDlg.regMode .passBody{overflow:hidden}
+.passDlg.regMode .passHead{margin-top:16px}
+.passDlg.regMode .passBody{margin-top:14px}
+.passDlg .regPrev{display:block;width:100%;margin-top:9px;padding:6px;background:none;border:0;color:#ffffffcc;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.passDlg .regDone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:10px 0 4px}
+.passDlg .regSeal{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;color:#fff;box-shadow:inset 0 0 0 4px #ff8a1f,inset 0 0 0 5px #ffffff66;margin-bottom:6px}
+.passDlg .regSeal svg{width:30px;height:30px}
+.passDlg .regDone h3{font-size:22px;margin:0;color:#fff}
+.passDlg .regDone p{margin:0;font-size:13px;opacity:.82;color:#fff}
+.passDlg .regDone .passSubmit{max-width:260px}
+.passDlg .regSkip{background:none;border:0;color:#ffffffcc;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+
+/* ---------- 我的设置：统一白色 / 黑白灰，不用橙色恶搞 ---------- */
+dialog.fullDlg .settingsList{width:100%;max-width:680px;margin:10px auto 14px;background:#fff;border:1px solid #f0f0f0;border-radius:18px;overflow:hidden}
+dialog.fullDlg .settingsList .accountLink,
+dialog.fullDlg .settingsList .settingRow{width:100%;margin:0;padding:16px 15px;display:flex;align-items:center;justify-content:flex-start;gap:12px;border:0;border-bottom:1px solid #f2f2f2;border-radius:0;background:#fff;color:#1b1c1f;font-size:15.5px;font-weight:500;text-align:left}
+dialog.fullDlg .settingsList button:last-child{border-bottom:0}
+dialog.fullDlg .settingsList .accountLink:hover,
+dialog.fullDlg .settingsList .settingRow:hover{background:#fafafa}
+dialog.fullDlg .settingsList .accountLink svg:first-child,
+dialog.fullDlg .settingsList .settingRow svg:first-child{width:21px;height:21px;color:#1b1c1f}
+dialog.fullDlg .settingsList .accountLink svg:last-child,
+dialog.fullDlg .settingsList .settingRow svg:last-child{margin-left:auto;width:17px;height:17px;color:#b5b5b5}
+dialog.fullDlg .settingsList .settingRow[data-go=logout]{color:#1b1c1f}
+dialog.fullDlg .row .round{background:#f5f5f5;color:#1b1c1f}
+dialog.fullDlg .row .round:hover{background:#ececec}
