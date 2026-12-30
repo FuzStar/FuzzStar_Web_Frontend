@@ -1,0 +1,35 @@
+dialog .qrPanel{display:flex;flex-direction:column;gap:14px;align-items:center;padding:6px 0 2px}
+.qrHead{display:flex;align-items:center;gap:8px;font-size:13px;color:#8a6a58}
+.qrDot{width:7px;height:7px;border-radius:50%;background:#ff7a3d;box-shadow:0 0 0 4px #ffe9dc}
+.qrFrame{position:relative;width:min(68vw,248px);aspect-ratio:1;padding:12px;border-radius:22px;background:linear-gradient(145deg,#fff,#fff7f1);box-shadow:0 14px 34px rgba(120,62,30,.16),inset 0 0 0 1px #ffe2d1}
+.qrBox{width:100%;height:100%;display:grid;place-items:center;border-radius:14px;background:#fff;overflow:hidden}
+.qrBox svg{width:100%;height:100%;display:block}
+.qrLoading{font-size:12px;color:#b59a8a}
+.qrCorner{position:absolute;width:18px;height:18px;border:2px solid #ff7a3d;border-radius:5px}
+.qrCorner.a{left:6px;top:6px;border-right:0;border-bottom:0}
+.qrCorner.b{right:6px;top:6px;border-left:0;border-bottom:0}
+.qrCorner.c{left:6px;bottom:6px;border-right:0;border-top:0}
+.qrCorner.d{right:6px;bottom:6px;border-left:0;border-top:0}
+.qrBadges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.qrBadges span{font-size:11px;padding:5px 9px;border-radius:999px;background:#fff2e9;color:#b4521b;border:1px solid #ffdfcd}
+.qrStatus{margin:0;font-size:13px;color:#8a6a58;text-align:center}
+.qrStatus[data-tone=ok]{color:#1a8a4a}
+.qrStatus[data-tone=error]{color:#c0392b}
+.qrCodeRow{display:flex;align-items:baseline;gap:8px}
+.qrCodeRow small{color:#a08b7e}
+.qrCodeRow b{font:600 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;color:#3a2a22}
+.qrActions{display:flex;align-items:center;gap:12px}
+.qrActions .primary{padding:10px 18px;border-radius:14px}
+.qrHint{max-width:280px;text-align:center;line-height:1.55;color:#a08b7e}
+.qrEntryBtn{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#fff4ec,#ffe8d9);color:#a84312;font-size:15px;margin-bottom:12px;border:1px solid #ffdcc7}
+.qrEntryBtn small{display:block;font-size:11px;color:#b88468;margin-top:2px}
+.qrConfirm{max-width:420px;margin:12vh auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
+.qrPassIcon{width:64px;height:64px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#fff3e8,#ffe0cc);color:#c2500c;box-shadow:0 10px 24px rgba(150,70,20,.14)}
+.qrPassIcon svg{width:30px;height:30px}
+.qrConfirm h1{font-size:24px;margin:2px 0}
+.qrConfirm p{margin:0;color:#7a6458;line-height:1.6}
+.qrConfirmCode{padding:10px 18px;border-radius:14px;background:#fff5ed;color:#8a4a20;font-size:14px}
+.qrConfirmCode b{font:600 20px/1 ui-monospace,monospace;letter-spacing:.2em}
+.qrConfirmMsg{min-height:20px;font-size:13px}
+.qrConfirmMsg[data-tone=ok]{color:#1a8a4a}
+.qrConfirmMsg[data-tone=error]{color:#c0392b}
