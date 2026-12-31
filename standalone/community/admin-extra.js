@@ -32,7 +32,33 @@ function admExtraZh(msg){
   'Invalid OAuth2 scope':'scope 格式不正确（仅小写字母、数字、点、下划线和短横线）',
   'Wildcard or blank redirect_uri is forbidden':'回调地址不能为空，也不能包含 * 通配符',
   'redirect_uri must have a host and must not contain userinfo':'回调地址必须包含主机名，且不能包含用户名或密码',
-  'redirect_uri must not contain fragment':'回调地址不能包含锚点 #'
+  'redirect_uri must not contain fragment':'回调地址不能包含锚点 #',
+  'Forum topic not found':'未找到该话题',
+  'Post not found':'未找到该回复',
+  'Board not found':'未找到该版块',
+  'Target topic not found':'未找到目标话题',
+  'Target board not found':'未找到目标版块',
+  'Copyright claim not found':'未找到该版权投诉',
+  'Submission not found':'未找到该会展投稿',
+  'Claim not found':'未找到该认领申请',
+  'Convention not found':'未找到该会展',
+  'Target convention not found':'未找到目标会展词条，请检查会展 ID',
+  'Organizer claim not found':'未找到对应的认领申请',
+  'Convention submissions are disabled':'会展投稿功能当前未启用',
+  'Convention organizer claims are disabled':'主办方认领功能当前未启用',
+  'Submission is already':'该投稿已处理，不能重复审核',
+  'Organizer claim is already reviewed':'该认领申请已审核，不能重复处理',
+  'Claim challenge code has expired':'认领挑战码已过期，请让用户重新获取',
+  'Convention slug already exists':'该会展 slug 已被使用，请换一个',
+  'Slug already exists':'该会展 slug 已被使用，请换一个',
+  'Only pending claims can be submitted':'只有待提交的认领申请才能提交审核',
+  'Only challenge-issued claims can be submitted':'只有已获取挑战码的认领申请才能提交审核',
+  'Only pending claims can be submitted':'只有待提交的认领申请才能提交审核',
+  'Counter-notice is only allowed after takedown is applied':'只有已下架的内容才能提交反通知',
+  'Content can only be restored after a counter-notice':'只有在收到反通知后才能恢复内容',
+  'Copyright takedown workflow is disabled':'版权投诉流程当前未启用',
+  'Too many proof media items':'证明材料媒体最多 10 个',
+  'Unsupported targetType':'不支持的被投诉内容类型'
  }
  if(exact[m])return exact[m]
  if(/^Malformed redirect_uri:/i.test(m))return '回调地址格式不正确：'+m.replace(/^Malformed redirect_uri:\s*/i,'')
@@ -94,6 +120,28 @@ ADM_RULES.push(
  {key:'taxonomy',t:'分类词典',ic:'tag',tone:'green',subs:[
   {key:'xSpecies',t:'物种分类',ic:'leaf',tone:'green',kind:'extra',perm:'taxonomy:manage',desc:'查看物种分类树，并新增物种节点。'},
   {key:'xTagAlias',t:'标签别名',ic:'tag',tone:'yellow',kind:'extra',perm:'taxonomy:manage',desc:'维护标签别名到标准标签的映射，同一别名会覆盖更新。'}
+ ]},
+ {key:'gov',t:'治理与合规',ic:'scale',tone:'purple',pcOnly:true,subs:[
+  {key:'recentAudit',t:'最近审计',ic:'list',tone:'gray',kind:'extra',perm:'config:write',pcOnly:true,desc:'查看最近的管理操作审计记录（GET /admin/audit）。'},
+  {key:'forumMod',t:'论坛版主',ic:'shield',tone:'green',kind:'extra',perm:'forum:admin',pcOnly:true,desc:'为版块添加或移除版主（POST / DELETE 版主接口）。'},
+  {key:'legalPublish',t:'法务文本发布',ic:'book',tone:'green',kind:'extra',perm:'config:write',pcOnly:true,desc:'发布新的法务/合规文本版本，可要求用户重新同意。'},
+  {key:'minorMark',t:'未成年人标记',ic:'user',tone:'yellow',kind:'extra',perm:'moderation:review',pcOnly:true,desc:'管理员/版主手动把账号标记为未成年人已验证。'},
+  {key:'growthLevel',t:'成长等级',ic:'trophy',tone:'purple',kind:'extra',perm:'config:write',pcOnly:true,desc:'动态配置成长等级门槛、称号、徽章与权益，或删除等级。'},
+  {key:'creatorVerify',t:'创作者认证',ic:'eyeCheck',tone:'green',kind:'extra',perm:'moderation:review',pcOnly:true,desc:'查看待审核创作者认证，执行通过、驳回或撤销。'}
+ ]}
+)
+/* 论坛裁决 / 版权投诉 / 会展管理：手机与 PC 管理台共用（不设 pcOnly） */
+ADM_RULES.push(
+ {key:'forumGovern',t:'论坛裁决',ic:'forum',tone:'green',subs:[
+  {key:'xForumTopicState',t:'话题状态与采纳',ic:'shield',tone:'green',kind:'extra',desc:'置顶、精华、锁定、下沉、慢速模式、百科帖与采纳最佳答案。'},
+  {key:'xForumTopicMove',t:'移动 / 合并 / 拆分',ic:'workflow',tone:'purple',kind:'extra',desc:'移动话题到新版块、合并到目标话题，或把指定楼层拆成新话题。'}
+ ]},
+ {key:'copyrightAdmin',t:'版权投诉',ic:'scale',tone:'red',subs:[
+  {key:'xCopyrightClaims',t:'投诉与反通知处理',ic:'scale',tone:'red',kind:'extra',desc:'查看版权投诉队列，审核通过（下架）或驳回，并处理反通知恢复内容。'}
+ ]},
+ {key:'conventionAdmin',t:'会展管理',ic:'calendar',tone:'green',subs:[
+  {key:'xConvCreate',t:'创建会展',ic:'calendar',tone:'green',kind:'extra',desc:'由管理员或版主创建纯信息会展词条（无需票务字段）。'},
+  {key:'xConvCommunity',t:'投稿与认领审核',ic:'eyeCheck',tone:'purple',kind:'extra',desc:'查看用户提交的会展投稿/纠错并审核，以及审核主办方认领申请。'}
  ]}
 )
 const admExtraWordsMod=ADM_RULES.find(m=>m.key==='words')
@@ -119,6 +167,17 @@ async function admExtraRuleRender(sub){
  if(sub.key==='xPrompt')return admExtraRenderPrompt(sub,body)
  if(sub.key==='xSpecies')return admExtraRenderSpecies(sub,body)
  if(sub.key==='xTagAlias')return admExtraRenderTagAlias(sub,body)
+ if(sub.key==='recentAudit')return admExtraRenderRecentAudit(sub,body)
+ if(sub.key==='forumMod')return admExtraRenderForumMod(sub,body)
+ if(sub.key==='legalPublish')return admExtraRenderLegalPublish(sub,body)
+ if(sub.key==='minorMark')return admExtraRenderMinorMark(sub,body)
+ if(sub.key==='growthLevel')return admExtraRenderGrowthLevel(sub,body)
+ if(sub.key==='creatorVerify')return admExtraRenderCreatorVerify(sub,body)
+ if(sub.key==='xForumTopicState')return admExtraRenderForumTopicState(sub,body)
+ if(sub.key==='xForumTopicMove')return admExtraRenderForumTopicMove(sub,body)
+ if(sub.key==='xCopyrightClaims')return admExtraRenderCopyrightClaims(sub,body)
+ if(sub.key==='xConvCreate')return admExtraRenderConvCreate(sub,body)
+ if(sub.key==='xConvCommunity')return admExtraRenderConvCommunity(sub,body)
  body.innerHTML=admExtraPanel(sub,admExtraDenyHTML('',sub.t))
 }
 
@@ -426,19 +485,26 @@ admUserAuditHTML=function(){
 
 /* ---------- 运维页：MQ 供应商 / OIDC 客户端 ---------- */
 const admExtraDeadMod=ADM_OPS_MODULES.find(m=>m.key==='dead')
-if(admExtraDeadMod)admExtraDeadMod.subs.push({key:'mqProviders',t:'MQ 供应商',d:'查看当前生效与预留的消息队列适配器状态',p:'admin/outbox/mq-providers',m:'get'})
+if(admExtraDeadMod)admExtraDeadMod.subs.push({key:'mqProviders',t:'MQ 供应商',d:'查看当前生效与预留的消息队列适配器状态',p:'admin/outbox/mq-providers',m:'get',pcOnly:true})
+const admExtraMailMod=ADM_OPS_MODULES.find(m=>m.key==='mail')
+if(admExtraMailMod)admExtraMailMod.subs.push({key:'mailTplOps',t:'模板维护',d:'查询、保存、预览或删除单个邮件模板',p:'admin/mail/templates/{code}',m:'get',pcOnly:true})
+const admExtraSmsMod=ADM_OPS_MODULES.find(m=>m.key==='sms')
+if(admExtraSmsMod)admExtraSmsMod.subs.push({key:'smsProviderCfg',t:'配置服务商',d:'更新单个短信服务商的接入参数',p:'admin/sms/providers/{provider}',m:'put',pcOnly:true})
+const admExtraHookMod=ADM_OPS_MODULES.find(m=>m.key==='webhook')
+if(admExtraHookMod)admExtraHookMod.subs.push({key:'hookDel',t:'删除 Webhook',d:'按 ID 删除已创建的 Webhook',p:'admin/webhooks/{id}',m:'delete',pcOnly:true})
 ADM_OPS_MODULES.push({key:'oidc',t:'OIDC 接入',ic:'key',subs:[
  {key:'oidcReg',t:'注册客户端',d:'注册 OAuth 2.1 + OIDC 客户端（强制 PKCE 与精确回调地址）',p:'admin/oidc/clients',m:'post'},
  {key:'oidcGet',t:'查询客户端',d:'按 clientId 查询已注册客户端',p:'admin/oidc/clients/{clientId}',m:'get'}
 ]})
+const admExtraNewOpsKeys=['mailTplOps','smsProviderCfg','hookDel']
 const _admOpsLoad=admOpsLoad,_admOpsRender=admOpsRender
 admOpsLoad=async function(){
  const mod=admOpsMod(),sub=admOpsSub()
- if(mod.key==='oidc'||sub.key==='mqProviders')return admExtraOpsLoad(mod,sub)
+ if(mod.key==='oidc'||sub.key==='mqProviders'||admExtraNewOpsKeys.includes(sub.key))return admExtraOpsLoad(mod,sub)
  return _admOpsLoad()
 }
 admOpsRender=function(data,sub){
- if(sub.key==='oidcReg'||sub.key==='oidcGet'||sub.key==='mqProviders')return admExtraOpsRender(data,sub)
+ if(sub.key==='oidcReg'||sub.key==='oidcGet'||sub.key==='mqProviders'||admExtraNewOpsKeys.includes(sub.key))return admExtraOpsRender(data,sub)
  return _admOpsRender(data,sub)
 }
 let admExtraOpsSeq=0
@@ -446,6 +512,9 @@ async function admExtraOpsLoad(mod,sub){
  const box=admOpsBox();if(!box)return
  const my=++admExtraOpsSeq
  box.innerHTML=admOpsEmptyHTML('refreshCw','正在加载「'+esc(sub.t)+'」…')
+ if(sub.key==='mailTplOps'){admOpsPaint(admExtraMailTplPanel(sub));return}
+ if(sub.key==='smsProviderCfg'){admOpsPaint(admExtraSmsProviderPanel(sub));return}
+ if(sub.key==='hookDel'){admOpsPaint(admExtraHookDelPanel(sub));return}
  if(sub.key==='mqProviders'){
   try{
    const data=await api('admin/outbox/mq-providers')
@@ -501,6 +570,513 @@ function admExtraOidcMapHTML(d){
   +'<div class="admRuleCfgValue"><small class="admExtraLabel">scopes</small>'+(scopes.length?admExtraChipList(scopes,'gray'):'<span class="admMuted">无</span>')+'</div>'
   +admExtraMeta([['lock',d.requireProofKey===false?'未强制 PKCE':'强制 PKCE（requireProofKey=true）'],d.publicClient!==undefined?['user',d.publicClient?'公共客户端':'机密客户端']:null]),
   'key','green')
+}
+
+/* ---------- 规则页：治理与合规（仅 PC 可见，手机端不受影响） ---------- */
+function admExtraResultBox(id){return '<div id="'+id+'"></div>'}
+async function admExtraRenderRecentAudit(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  '<div class="admRuleResultActions"><button type="button" class="admAct purple" data-extra-act="refreshRecentAudit">'+icon('refreshCw')+'刷新记录</button></div>'
+  +'<div id="admExtraRecentAuditBody">'+admExtraLoadingHTML('正在加载最近审计记录…')+'</div>')
+ await admExtraLoadRecentAudit()
+}
+async function admExtraLoadRecentAudit(){
+ const box=$('#admExtraRecentAuditBody');if(!box)return
+ box.innerHTML=admExtraLoadingHTML('正在加载最近审计记录…')
+ try{
+  const data=await api('admin/audit?limit=50')
+  const list=Array.isArray(data)?data:(Array.isArray(data?.items)?data.items:(Array.isArray(data?.records)?data.records:(Array.isArray(data?.list)?data.list:[])))
+  if(!list.length){box.innerHTML='<div class="admRuleEmpty">'+icon('info')+'<b>暂无审计记录</b><small>后端没有返回最近的审计记录。</small></div>';return}
+  box.innerHTML='<div class="admOpsList">'+list.map(x=>{
+   x=x&&typeof x==='object'?x:{}
+   const action=String(x.action||x.type||x.targetType||'操作').toUpperCase()
+   const actor=x.actorUsername||x.operatorName||x.actorId||x.userId||'—'
+   const target=[x.targetType,x.targetId].filter(Boolean).join(' #')||x.resource||'—'
+   const detail=x.detail||x.details||x.metadata||x.extra
+   const dt=detail?(typeof detail==='string'?detail:JSON.stringify(detail,null,2)):''
+   return '<article class="admCard2 adm-tone-purple"><div class="admCardHead"><span class="admTypeIcon">'+icon('list')+'</span><span class="admTypeName"><b>'+esc(action)+'</b><small>'+esc(admTime(x.createdAt||x.createdTime||x.at||''))+'</small></span><span class="admToneBadge">'+icon('user')+esc(String(actor))+'</span></div>'
+    +admExtraMeta([['hash','目标：'+target],x.ip?['info','IP：'+x.ip]:null,x.reason?['alert','原因：'+x.reason]:null])
+    +(dt?'<div class="admRuleCfgValue"><small class="admExtraLabel">详情</small><pre class="admExtraPre">'+esc(dt)+'</pre></div>':'')
+    +'</article>'
+  }).join('')+'</div>'
+ }catch(e){box.innerHTML=admExtraErrHTML(e,'查看最近审计','config:write')}
+}
+function admExtraRenderForumMod(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  admExtraForm({t:'添加版主',ic:'plus',tone:'green'},'forumModGrant',
+   '<div class="admFormRow"><label>版块 ID <em>*</em><input name="boardId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1"></label><label>用户 ID <em>*</em><input name="userId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1001"></label></div>'
+   +'<p class="admFormHint">'+icon('shield')+'POST /api/v1/admin/forum/boards/{boardId}/moderators/{userId}：为该用户授予版块版主权限，操作会写入审计。</p>','添加版主')
+  +admExtraResultBox('admExtraForumModGrantRes')
+  +admExtraForm({t:'移除版主',ic:'trash',tone:'red'},'forumModRevoke',
+   '<div class="admFormRow"><label>版块 ID <em>*</em><input name="boardId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1"></label><label>用户 ID <em>*</em><input name="userId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1001"></label></div>'
+   +'<p class="admFormHint">'+icon('alert')+'DELETE /api/v1/admin/forum/boards/{boardId}/moderators/{userId}：移除后该用户不再拥有此版块的版主权限。</p>','移除版主')
+  +admExtraResultBox('admExtraForumModRevokeRes'))
+}
+function admExtraRenderLegalPublish(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  admExtraForm({t:'发布法务文本',ic:'book',tone:'green'},'legalPublish',
+   '<div class="admFormRow"><label>文档类型 docType <em>*</em><input name="docType" required pattern="[A-Za-z0-9_.-]{2,40}" maxlength="40" placeholder="例如 terms_of_service"></label><label>版本号 version <em>*</em><input name="version" required maxlength="40" placeholder="例如 2026.12"></label></div>'
+   +'<label>标题 title <em>*</em><input name="title" required maxlength="200" placeholder="例如 用户服务协议"></label>'
+   +'<label>正文 Markdown contentMarkdown<textarea name="contentMarkdown" rows="10" maxlength="200000" placeholder="粘贴法务或合规文本正文（Markdown）"></textarea></label>'
+   +'<div class="admOpsChecks"><label class="admCheck"><input type="checkbox" name="requireReconsent"><span>要求已同意旧版本的用户重新确认</span></label></div>'
+   +'<p class="admFormHint">'+icon('lock')+'POST /api/v1/compliance/legal/admin/publish：发布后立即成为当前有效版本。</p>','发布文本')
+  +admExtraResultBox('admExtraLegalRes'))
+}
+function admExtraRenderMinorMark(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  admExtraForm({t:'标记未成年人',ic:'user',tone:'yellow'},'minorMark',
+   '<label>用户 ID <em>*</em><input name="userId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1001"></label>'
+   +'<label>标记原因 reason<textarea name="reason" rows="4" maxlength="1000" placeholder="例如：人工核验为未成年人账号"></textarea></label>'
+   +'<p class="admFormHint">'+icon('alert')+'POST /api/v1/compliance/minor/admin/{userId}/mark-minor：把账号覆盖标记为 MINOR_VERIFIED，并记录操作审计。</p>','标记为未成年人')
+  +admExtraResultBox('admExtraMinorRes'))
+}
+async function admExtraRenderGrowthLevel(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  '<div class="admRuleResultActions"><button type="button" class="admAct purple" data-extra-act="refreshGrowthLevels">'+icon('refreshCw')+'刷新等级列表</button></div>'
+  +'<div id="admExtraGrowthList">'+admExtraLoadingHTML('正在加载成长等级…')+'</div>'
+  +admExtraForm({t:'新增或修改成长等级',ic:'trophy',tone:'purple'},'growthLevelSave',
+   '<div class="admFormRow"><label>等级编号 levelNo <em>*</em><input name="levelNo" required type="number" min="1" step="1" placeholder="例如 2"></label><label>称号 title <em>*</em><input name="title" required maxlength="64" placeholder="例如 新星"></label></div>'
+   +'<div class="admFormRow"><label>最低经验值 minXp <em>*</em><input name="minXp" required type="number" min="0" step="1" placeholder="例如 100"></label><label>徽章代码 badgeCode<input name="badgeCode" maxlength="48" placeholder="例如 LEVEL_2"></label></div>'
+   +'<label>权益配置 perksJson<textarea name="perksJson" rows="4" maxlength="2000" placeholder=\'例如 {"features":["badge"]}\'></textarea></label>'
+   +'<p class="admFormHint">'+icon('info')+'PUT /api/v1/growth/admin/levels/{levelNo}：新增或更新成长等级配置。</p>','保存等级')
+  +admExtraResultBox('admExtraGrowthSaveRes')
+  +admExtraForm({t:'删除成长等级',ic:'trash',tone:'red'},'growthLevelDelete',
+   '<label>等级编号 levelNo <em>*</em><input name="levelNo" required type="number" min="1" step="1" placeholder="例如 2（1 级不可删除）"></label>'
+   +'<p class="admFormHint">'+icon('alert')+'DELETE /api/v1/growth/admin/levels/{levelNo}：level 1 为内置等级，后端禁止删除。</p>','删除等级')
+  +admExtraResultBox('admExtraGrowthDelRes'))
+ await admExtraLoadGrowthLevels()
+}
+async function admExtraLoadGrowthLevels(){
+ const box=$('#admExtraGrowthList');if(!box)return
+ box.innerHTML=admExtraLoadingHTML('正在加载成长等级…')
+ try{
+  const data=await api('growth/levels')
+  const list=Array.isArray(data)?data:[]
+  if(!list.length){box.innerHTML='<div class="admRuleEmpty">'+icon('info')+'<b>暂无成长等级配置</b><small>可以通过下方表单新增等级。</small></div>';return}
+  box.innerHTML='<div class="admOpsList">'+list.map(x=>{
+   const no=x.levelNo??x.level??'—';const title=x.title||x.name||'未命名等级'
+   return '<article class="admCard2 adm-tone-purple"><div class="admCardHead"><span class="admTypeIcon">'+icon('trophy')+'</span><span class="admTypeName"><b>Lv.'+esc(String(no))+' · '+esc(title)+'</b><small>最低经验 '+esc(String(x.minXp??'—'))+'</small></span><span class="admToneBadge">'+icon('hash')+esc(String(x.badgeCode||'无徽章'))+'</span></div>'
+    +admExtraMeta([['settings',x.perksJson?'权益：'+String(x.perksJson):'未配置额外权益'],x.updatedAt?['clock',admTime(x.updatedAt)]:null])
+    +'</article>'
+  }).join('')+'</div>'
+ }catch(e){box.innerHTML=admExtraErrHTML(e,'加载成长等级','config:write')}
+}
+async function admExtraRenderCreatorVerify(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  '<div class="admRuleResultActions"><button type="button" class="admAct purple" data-extra-act="refreshCreatorPending">'+icon('refreshCw')+'刷新待审核</button></div>'
+  +'<div id="admExtraCreatorList">'+admExtraLoadingHTML('正在加载待审核创作者认证…')+'</div>'
+  +admExtraForm({t:'审核创作者认证',ic:'eyeCheck',tone:'green'},'creatorReview',
+   '<div class="admFormRow"><label>认证申请 ID <em>*</em><input name="id" required pattern="[0-9]+" maxlength="20" placeholder="填写上方卡片里的申请 ID"></label><label>审核结果 <em>*</em><select name="approve"><option value="true">通过</option><option value="false">驳回</option></select></label></div>'
+   +'<label>审核备注 note<textarea name="note" rows="3" maxlength="500" placeholder="选填，最多 500 字"></textarea></label>'
+   +'<p class="admFormHint">'+icon('shield')+'POST /api/v1/verification/creators/admin/{id}/review：通过或驳回待审核申请。</p>','提交审核')
+  +admExtraResultBox('admExtraCreatorReviewRes')
+  +admExtraForm({t:'撤销创作者认证',ic:'trash',tone:'red'},'creatorRevoke',
+   '<label>认证申请 ID <em>*</em><input name="id" required pattern="[0-9]+" maxlength="20" placeholder="填写要撤销的申请 ID"></label>'
+   +'<label>撤销原因 reason <em>*</em><textarea name="reason" rows="3" required maxlength="500" placeholder="例如：外部主页认证失效"></textarea></label>'
+   +'<p class="admFormHint">'+icon('alert')+'POST /api/v1/verification/creators/admin/{id}/revoke：仅管理员可撤销，撤销后认证徽章失效。</p>','撤销认证')
+  +admExtraResultBox('admExtraCreatorRevokeRes'))
+ await admExtraLoadCreatorPending()
+}
+async function admExtraLoadCreatorPending(){
+ const box=$('#admExtraCreatorList');if(!box)return
+ box.innerHTML=admExtraLoadingHTML('正在加载待审核创作者认证…')
+ try{
+  const data=await api('verification/creators/admin/pending')
+  const list=Array.isArray(data)?data:[]
+  if(!list.length){box.innerHTML='<div class="admRuleEmpty">'+icon('checkSmall')+'<b>暂无待审核认证</b><small>当前没有等待审核的创作者认证申请。</small></div>';return}
+  box.innerHTML='<div class="admOpsList">'+list.map(x=>{
+   x=x&&typeof x==='object'?x:{}
+   const id=x.id??'—',uid=x.userId??'—'
+   const type=x.creatorType||'创作者',plat=x.externalPlatform||'外部平台',url=x.externalProfileUrl||''
+   return '<article class="admCard2 adm-tone-green"><div class="admCardHead"><span class="admTypeIcon">'+icon('eyeCheck')+'</span><span class="admTypeName"><b>申请 #'+esc(String(id))+' · '+esc(String(type))+'</b><small>用户 #'+esc(String(uid))+' · '+esc(String(plat))+'</small></span><span class="admToneBadge">'+icon('clock')+esc(String(x.status||'PENDING'))+'</span></div>'
+    +admExtraMeta([url?['link','外部主页：'+url]:null,x.note?['info','说明：'+x.note]:null,x.createdAt?['clock',admTime(x.createdAt)]:null])
+    +'</article>'
+  }).join('')+'</div>'
+ }catch(e){box.innerHTML=admExtraErrHTML(e,'加载待审核创作者认证','moderation:review')}
+}
+function admExtraMailTplResultHTML(d){
+ if(!d||typeof d!=='object')return admExtraSuccess('操作成功','后端没有返回模板详情。',admExtraMeta([['mail','模板已处理']]),'mail','green')
+ const rows=admExtraMeta([['mail',(d.templateCode||d.code)?'模板：'+(d.templateCode||d.code):null],d.name?['tag','名称：'+d.name]:null,d.enabled!==undefined?['checkSmall',d.enabled?'已启用':'已停用']:null,d.updatedAt?['clock',admTime(d.updatedAt)]:null])
+ const body=(d.htmlTemplate||d.textTemplate)?'<div class="admRuleCfgValue"><small class="admExtraLabel">HTML 模板</small><pre class="admExtraPre">'+esc(String(d.htmlTemplate||'（空）'))+'</pre></div>'
+  +'<div class="admRuleCfgValue"><small class="admExtraLabel">纯文本模板</small><pre class="admExtraPre">'+esc(String(d.textTemplate||'（空）'))+'</pre></div>':''
+ return admExtraSuccess('邮件模板操作成功',d.subjectTemplate?'主题：'+d.subjectTemplate:'',rows+body,'mail','green')
+}
+function admExtraMailTplPanel(sub){
+ return admExtraPanel(sub,
+  admExtraForm({t:'查询单个模板',ic:'search',tone:'purple'},'mailTplGet',
+   '<label>模板代码 code <em>*</em><input name="code" required maxlength="64" placeholder="例如 VERIFY_EMAIL"></label>'
+   +'<p class="admFormHint">'+icon('search')+'GET /api/v1/admin/mail/templates/{code}：查看指定模板的完整内容。</p>','查询模板')
+  +admExtraResultBox('admExtraMailTplGetRes')
+  +admExtraForm({t:'新增或修改模板',ic:'edit',tone:'green'},'mailTplSave',
+   '<div class="admFormRow"><label>模板代码 code <em>*</em><input name="code" required maxlength="64" placeholder="例如 VERIFY_EMAIL"></label><label>模板名称 name <em>*</em><input name="name" required maxlength="120" placeholder="例如 邮箱验证码"></label></div>'
+   +'<label>邮件主题 subjectTemplate <em>*</em><input name="subjectTemplate" required maxlength="240" placeholder="例如 星绒社区验证码"></label>'
+   +'<label>HTML 内容 htmlTemplate<textarea name="htmlTemplate" rows="7" maxlength="50000" placeholder="支持变量的 HTML 模板正文"></textarea></label>'
+   +'<label>纯文本内容 textTemplate<textarea name="textTemplate" rows="3" maxlength="10000" placeholder="纯文本备用正文"></textarea></label>'
+   +'<div class="admFormRow"><label>变量说明 variablesHint<input name="variablesHint" maxlength="300" placeholder="例如 code, nickname"></label><label class="admCheck"><input type="checkbox" name="enabled" checked><span>启用模板</span></label></div>'
+   +'<p class="admFormHint">'+icon('info')+'PUT /api/v1/admin/mail/templates/{code}：不存在则新建，存在则覆盖更新。</p>','保存模板')
+  +admExtraResultBox('admExtraMailTplSaveRes')
+  +admExtraForm({t:'预览模板',ic:'eye',tone:'yellow'},'mailTplPreview',
+   '<div class="admFormRow"><label>模板代码 code <em>*</em><input name="code" required maxlength="64" placeholder="例如 VERIFY_EMAIL"></label></div>'
+   +'<label>模板变量 JSON（选填）<textarea name="variables" rows="3" placeholder=\'例如 {"code":"123456"}\'></textarea></label>'
+   +'<p class="admFormHint">'+icon('eye')+'POST /api/v1/admin/mail/templates/{code}/preview：渲染模板并返回主题与正文，不会真的发信。</p>','预览模板')
+  +admExtraResultBox('admExtraMailTplPreviewRes')
+  +admExtraForm({t:'删除邮件模板',ic:'trash',tone:'red'},'mailTplDelete',
+   '<label>模板代码 code <em>*</em><input name="code" required maxlength="64" placeholder="输入要删除的模板代码"></label>'
+   +'<p class="admFormHint">'+icon('alert')+'DELETE /api/v1/admin/mail/templates/{code}：删除后无法恢复，请谨慎操作。</p>','删除模板')
+  +admExtraResultBox('admExtraMailTplDeleteRes'))
+}
+function admExtraSmsProviderPanel(sub){
+ const opts=[['ALIYUN_SMS','阿里云短信（ALIYUN_SMS）'],['ALIYUN_DYPNS','阿里云号码认证（ALIYUN_DYPNS）'],['SMSBAO','短信宝（SMSBAO）'],['TENCENT_SMS','腾讯云短信（TENCENT_SMS）']].map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')
+ return admExtraPanel(sub,
+  admExtraForm({t:'更新短信服务商配置',ic:'sms',tone:'yellow'},'smsProviderSave',
+   '<label>短信服务商 <em>*</em><select name="provider" required>'+opts+'</select></label>'
+   +'<label>配置项（每行一条 key=value）<textarea name="settings" rows="8" placeholder="sms.aliyun.endpoint=https://dysmsapi.aliyuncs.com&#10;sms.aliyun.access_key_id=你的KeyId&#10;sms.aliyun.access_key_secret=你的Secret"></textarea></label>'
+   +'<p class="admFormHint">'+icon('lock')+'PUT /api/v1/admin/sms/providers/{provider}：只提交填写的键；密钥类配置留空表示不修改，非空会加密保存。常见键：sms.aliyun.endpoint、access_key_id、access_key_secret、sign_name、template_code；短信宝：sms.smsbao.endpoint、username、api_key、content_template；腾讯云：sms.tencent.region、secret_id、secret_key、sdk_app_id、sign_name、template_id。</p>','保存服务商配置')
+  +admExtraResultBox('admExtraSmsProviderRes'))
+}
+function admExtraHookDelPanel(sub){
+ return admExtraPanel(sub,
+  admExtraForm({t:'删除 Webhook',ic:'trash',tone:'red'},'hookDelete',
+   '<label>Webhook ID <em>*</em><input name="id" required pattern="[0-9]+" maxlength="20" placeholder="填写 Webhook 列表里的 ID"></label>'
+   +'<p class="admFormHint">'+icon('alert')+'DELETE /api/v1/admin/webhooks/{id}：删除后该地址不再接收安全告警事件，且无法恢复。</p>','删除 Webhook')
+  +admExtraResultBox('admExtraHookDelRes'))
+}
+
+/* ---------- 治理与合规 / 运维补充：表单提交 ---------- */
+async function admExtraHandleNewSubmit(op,c){
+ const {form,fd,val,showResult,setErr}=c
+ if(op==='mailTplGet'){
+  const code=val('code')
+  if(!code)throw Error('请填写模板代码')
+  if(code.length>64)throw Error('模板代码最多 64 个字符')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/admin/mail/templates/'+encodeURIComponent(code))
+   showResult('admExtraMailTplGetRes',admExtraMailTplResultHTML(d))
+   notice('邮件模板查询完成',1)
+  })
+  return true
+ }
+ if(op==='mailTplSave'){
+  const code=val('code'),name=val('name'),subjectTemplate=val('subjectTemplate')
+  if(!code)throw Error('请填写模板代码')
+  if(code.length>64)throw Error('模板代码最多 64 个字符')
+  if(!name)throw Error('请填写模板名称')
+  if(!subjectTemplate)throw Error('请填写邮件主题')
+  const body={name,subjectTemplate,htmlTemplate:String(fd.get('htmlTemplate')??''),textTemplate:String(fd.get('textTemplate')??''),variablesHint:val('variablesHint'),enabled:!!fd.get('enabled')}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/admin/mail/templates/'+encodeURIComponent(code),'put',body)
+   showResult('admExtraMailTplSaveRes',admExtraMailTplResultHTML(d))
+   notice('邮件模板已保存',1)
+  })
+  return true
+ }
+ if(op==='mailTplPreview'){
+  const code=val('code')
+  if(!code)throw Error('请填写模板代码')
+  const raw=val('variables')
+  let vars={}
+  if(raw){
+   try{const o=JSON.parse(raw);if(!o||typeof o!=='object'||Array.isArray(o))throw Error('');vars=o}
+   catch(e){throw Error('模板变量必须是 JSON 对象，例如 {"code":"123456"}')}
+  }
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/admin/mail/templates/'+encodeURIComponent(code)+'/preview','post',vars)||{}
+   const rows=admExtraMeta([['mail',d.subject?'主题：'+d.subject:'模板：'+code],['clock',d.renderedAt?admTime(d.renderedAt):'实时预览']])
+    +'<div class="admRuleCfgValue"><small class="admExtraLabel">HTML 预览</small><pre class="admExtraPre">'+esc(String(d.html||d.htmlBody||'（空）'))+'</pre></div>'
+    +'<div class="admRuleCfgValue"><small class="admExtraLabel">纯文本预览</small><pre class="admExtraPre">'+esc(String(d.plainText||d.text||d.textBody||'（空）'))+'</pre></div>'
+   showResult('admExtraMailTplPreviewRes',admExtraSuccess('模板预览已生成','变量已按模板渲染，未发送真实邮件。',rows,'eye','yellow'))
+   notice('模板预览完成',1)
+  })
+  return true
+ }
+ if(op==='mailTplDelete'){
+  const code=val('code')
+  if(!code)throw Error('请填写模板代码')
+  const run=async()=>{
+   try{await admExtraDo(form,async()=>{
+    await api('/api/v1/admin/mail/templates/'+encodeURIComponent(code),'delete')
+    showResult('admExtraMailTplDeleteRes',admExtraSuccess('邮件模板已删除','模板代码：'+code,admExtraMeta([['trash',code]]),'trash','red'))
+    notice('邮件模板已删除',1)
+   })}catch(ex){setErr(admExtraZh((ex&&ex.message)||String(ex)));notice(admExtraZh((ex&&ex.message)||'删除失败'),0)}
+  }
+  if(typeof admMgrAsk==='function'){admMgrAsk('删除邮件模板','确认删除模板「'+code+'」？删除后无法恢复。',run,'red');return true}
+  await run();return true
+ }
+ if(op==='smsProviderSave'){
+  const provider=val('provider')
+  if(!provider)throw Error('请选择短信服务商')
+  const lines=admExtraSplitLines(fd.get('settings'))
+  if(!lines.length)throw Error('请至少填写一条配置项（key=value）')
+  const body={}
+  for(const line of lines){
+   const idx=line.indexOf('=')
+   if(idx<=0)throw Error('配置行格式应为 key=value：'+line)
+   const k=line.slice(0,idx).trim(),v=line.slice(idx+1).trim()
+   if(!k)throw Error('配置键不能为空')
+   body[k]=v
+  }
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/admin/sms/providers/'+encodeURIComponent(provider),'put',body)
+   const p=(Array.isArray(d?.providers)?d.providers:[]).find(x=>String(x.provider)===String(provider))
+   const rows=admExtraMeta([['sms','服务商：'+provider],['hash','提交 '+Object.keys(body).length+' 项配置'],p&&p.configured!==undefined?['checkSmall',p.configured?'已配置':'尚未完整配置']:null])
+   showResult('admExtraSmsProviderRes',admExtraSuccess('短信服务商配置已保存','已更新 '+provider+' 的接入参数。',rows,'sms','green'))
+   notice('短信服务商配置已保存',1)
+  })
+  return true
+ }
+ if(op==='hookDelete'){
+  if(!admExtraIsAdmin())throw Error('删除 Webhook 需要管理员权限')
+  const id=val('id')
+  if(!/^\d+$/.test(id))throw Error('Webhook ID 必须是纯数字')
+  const run=async()=>{
+   try{await admExtraDo(form,async()=>{
+    await api('/api/v1/admin/webhooks/'+encodeURIComponent(id),'delete')
+    showResult('admExtraHookDelRes',admExtraSuccess('Webhook 已删除','ID #'+id+' 已从告警推送列表移除。',admExtraMeta([['trash','Webhook #'+id]]),'trash','red'))
+    notice('Webhook 已删除',1)
+   })}catch(ex){setErr(admExtraZh((ex&&ex.message)||String(ex)));notice(admExtraZh((ex&&ex.message)||'删除失败'),0)}
+  }
+  if(typeof admMgrAsk==='function'){admMgrAsk('删除 Webhook','确认删除 Webhook #'+id+'？删除后不再接收告警事件。',run,'red');return true}
+  await run();return true
+ }
+ if(op==='forumModGrant'||op==='forumModRevoke'){
+  const boardId=val('boardId'),userId=val('userId')
+  if(!/^\d+$/.test(boardId))throw Error('版块 ID 必须是纯数字')
+  if(!/^\d+$/.test(userId))throw Error('用户 ID 必须是纯数字')
+  const grant=op==='forumModGrant'
+  await admExtraDo(form,async()=>{
+   await api('/api/v1/admin/forum/boards/'+encodeURIComponent(boardId)+'/moderators/'+encodeURIComponent(userId),grant?'post':'delete')
+   showResult(grant?'admExtraForumModGrantRes':'admExtraForumModRevokeRes',admExtraSuccess(grant?'版主已添加':'版主已移除','版块 #'+boardId+' · 用户 #'+userId,admExtraMeta([['forum','版块 #'+boardId],['user','用户 #'+userId]]),grant?'shield':'trash',grant?'green':'red'))
+   notice(grant?'版主已添加':'版主已移除',1)
+  })
+  return true
+ }
+ if(op==='legalPublish'){
+  const docType=val('docType'),version=val('version'),title=val('title')
+  if(!/^[A-Za-z0-9_.-]{2,40}$/.test(docType))throw Error('docType 需为 2–40 位字母、数字、点、下划线或短横线')
+  if(!version)throw Error('请填写版本号')
+  if(version.length>40)throw Error('版本号最多 40 个字符')
+  if(!title)throw Error('请填写标题')
+  const body={docType,version,title,contentMarkdown:String(fd.get('contentMarkdown')??''),requireReconsent:!!fd.get('requireReconsent')}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/compliance/legal/admin/publish','post',body)
+   showResult('admExtraLegalRes',admExtraSuccess('法务文本已发布',(d?.title||title)+' · 版本 '+(d?.version||version),admExtraMeta([['book','类型：'+(d?.docType||docType)],['tag','版本：'+(d?.version||version)],d?.requireReconsent!==undefined?['alert',d.requireReconsent?'需要重新同意':'无需重新同意']:null,d?.createdAt?['clock',admTime(d.createdAt)]:null]),'book','green'))
+   notice('法务文本已发布',1)
+  })
+  return true
+ }
+ if(op==='minorMark'){
+  if(!admExtraIsMod())throw Error('标记未成年人需要管理员或版主权限')
+  const userId=val('userId')
+  if(!/^\d+$/.test(userId))throw Error('用户 ID 必须是纯数字')
+  const reason=val('reason')
+  if(reason.length>1000)throw Error('原因最多 1000 个字符')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/compliance/minor/admin/'+encodeURIComponent(userId)+'/mark-minor','post',{reason})
+   showResult('admExtraMinorRes',admExtraSuccess('已标记为未成年人','用户 #'+(d?.userId??userId)+' 已标记为未成年人已验证。',admExtraMeta([['user','用户 #'+(d?.userId??userId)],['shield','年龄分级：'+(d?.ageTier||'MINOR_VERIFIED')]]),'user','yellow'))
+   notice('未成年人标记成功',1)
+  })
+  return true
+ }
+ if(op==='growthLevelSave'){
+  const levelNo=val('levelNo')
+  if(!/^\d+$/.test(levelNo)||Number(levelNo)<1||Number(levelNo)>100)throw Error('等级编号需为 1–100 的整数')
+  const title=val('title')
+  if(!title)throw Error('请填写等级称号')
+  const minXpRaw=val('minXp')
+  if(!/^\d+$/.test(minXpRaw))throw Error('最低经验值需为非负整数')
+  const perksRaw=val('perksJson')
+  if(perksRaw){
+   try{JSON.parse(perksRaw)}catch(e){throw Error('权益配置 perksJson 必须是合法的 JSON')}
+  }
+  const body={title,minXp:Number(minXpRaw),badgeCode:val('badgeCode'),perksJson:perksRaw}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/growth/admin/levels/'+encodeURIComponent(levelNo),'put',body)
+   showResult('admExtraGrowthSaveRes',admExtraSuccess('成长等级已保存','Lv.'+(d?.levelNo??levelNo)+' · '+(d?.title||title),admExtraMeta([['trophy','称号：'+(d?.title||title)],['info','最低经验：'+(d?.minXp??body.minXp)],d?.badgeCode?['tag','徽章：'+d.badgeCode]:null]),'trophy','purple'))
+   notice('成长等级已保存',1);await admExtraLoadGrowthLevels()
+  })
+  return true
+ }
+ if(op==='growthLevelDelete'){
+  const levelNo=val('levelNo')
+  if(!/^\d+$/.test(levelNo)||Number(levelNo)<1)throw Error('等级编号需为大于 0 的整数')
+  if(Number(levelNo)===1)throw Error('1 级为内置等级，后端禁止删除')
+  const run=async()=>{
+   try{await admExtraDo(form,async()=>{
+    await api('/api/v1/growth/admin/levels/'+encodeURIComponent(levelNo),'delete')
+    showResult('admExtraGrowthDelRes',admExtraSuccess('成长等级已删除','等级 Lv.'+levelNo+' 已移除。',admExtraMeta([['trash','Lv.'+levelNo]]),'trash','red'))
+    notice('成长等级已删除',1);await admExtraLoadGrowthLevels()
+   })}catch(ex){setErr(admExtraZh((ex&&ex.message)||String(ex)));notice(admExtraZh((ex&&ex.message)||'删除失败'),0)}
+  }
+  if(typeof admMgrAsk==='function'){admMgrAsk('删除成长等级','确认删除 Lv.'+levelNo+'？删除后该等级配置不可恢复。',run,'red');return true}
+  await run();return true
+ }
+ if(op==='creatorReview'){
+  if(!admExtraIsMod())throw Error('审核创作者认证需要管理员或版主权限')
+  const id=val('id')
+  if(!/^\d+$/.test(id))throw Error('认证申请 ID 必须是纯数字')
+  const approve=val('approve')==='true'
+  const note=val('note')
+  if(note.length>500)throw Error('审核备注最多 500 个字符')
+  const body={approve,note:note||undefined}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/verification/creators/admin/'+encodeURIComponent(id)+'/review','post',body)
+   showResult('admExtraCreatorReviewRes',admExtraSuccess(approve?'创作者认证已通过':'创作者认证已驳回','申请 #'+(d?.id??id)+' · 用户 #'+(d?.userId??'—'),admExtraMeta([['eyeCheck','类型：'+(d?.creatorType||'—')],['shield','状态：'+(d?.status||(approve?'APPROVED':'REJECTED'))],d?.reviewedAt?['clock',admTime(d.reviewedAt)]:null]),'eyeCheck',approve?'green':'yellow'))
+   notice(approve?'创作者认证已通过':'创作者认证已驳回',approve?1:0);await admExtraLoadCreatorPending()
+  })
+  return true
+ }
+ if(op==='creatorRevoke'){
+  if(!admExtraIsAdmin())throw Error('撤销创作者认证需要管理员权限')
+  const id=val('id')
+  if(!/^\d+$/.test(id))throw Error('认证申请 ID 必须是纯数字')
+  const reason=val('reason')
+  if(!reason)throw Error('请填写撤销原因')
+  if(reason.length>500)throw Error('撤销原因最多 500 个字符')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/verification/creators/admin/'+encodeURIComponent(id)+'/revoke','post',{reason})
+   showResult('admExtraCreatorRevokeRes',admExtraSuccess('创作者认证已撤销','申请 #'+(d?.id??id)+' 的认证徽章已失效。',admExtraMeta([['trash','原因：'+(d?.revokeReason||reason)],d?.reviewedAt?['clock',admTime(d.reviewedAt)]:null]),'trash','red'))
+   notice('创作者认证已撤销',1);await admExtraLoadCreatorPending()
+  })
+  return true
+ }
+ if(op==='forumTopicState'){
+  const id=val('topicId'),action=val('action')
+  if(!/^\d+$/.test(id))throw Error('话题 ID 必须是纯数字')
+  if(!admExtraIsMod())throw Error('话题裁决需要管理员或版主权限')
+  let path='',method='PATCH',label=''
+  if(action==='PIN'){const scope=val('pinScope')||'NONE';if(!['NONE','BOARD','GLOBAL'].includes(scope))throw Error('pinScope 只能是 NONE / BOARD / GLOBAL');path='/api/v1/forum/topics/'+id+'/pin?pinScope='+scope;label='话题置顶状态已更新'}
+  else if(action==='ESSENCE'||action==='LOCK'||action==='SINK'||action==='WIKI'){const value=val('value')==='true';path='/api/v1/forum/topics/'+id+'/'+action.toLowerCase()+'?value='+value;label={ESSENCE:'精华标记已更新',LOCK:'锁定状态已更新',SINK:'下沉状态已更新',WIKI:'百科帖状态已更新'}[action]}
+  else if(action==='SLOW'){const sec=Number(val('seconds'));if(!Number.isInteger(sec)||sec<0||sec>86400)throw Error('慢速模式秒数需为 0–86400 的整数');path='/api/v1/forum/topics/'+id+'/slow-mode?seconds='+sec;label='慢速模式已更新'}
+  else throw Error('请选择要执行的话题操作')
+  await admExtraDo(form,async()=>{
+   const d=await api(path,method)
+   showResult('admExtraForumStateRes',admExtraSuccess(label,(d?.title?'话题：'+d.title:'话题 #'+id),admExtraMeta([['forum',d?.title||('话题 #'+id)],d?.pinScope?['bookmark','置顶：'+d.pinScope]:null,d?.isEssence!==undefined?['sparkles',d.isEssence?'精华':'非精华']:null,d?.isLocked!==undefined?['lock',d.isLocked?'已锁定':'未锁定']:null,d?.isSunk!==undefined?['alert',d.isSunk?'已下沉':'正常']:null,d?.slowModeSeconds!==undefined?['clock','慢速 '+d.slowModeSeconds+' 秒']:null,d?.isWiki!==undefined?['book','百科帖：'+(d.isWiki?'是':'否')]:null]),'shield','green'))
+   notice(label,1)
+  })
+  return true
+ }
+ if(op==='forumMarkSolved'){
+  const id=val('topicId'),postId=val('postId')
+  if(!/^\d+$/.test(id)||!/^\d+$/.test(postId))throw Error('话题 ID 和回复 ID 必须是纯数字')
+  if(!admExtraIsMod())throw Error('采纳答案需要话题作者、版主或管理员权限')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/forum/topics/'+id+'/solved?postId='+postId,'post')
+   showResult('admExtraForumSolvedRes',admExtraSuccess('已采纳最佳答案',d?.title?'话题：'+d.title:'话题 #'+id,admExtraMeta([['checkSmall','回复 #'+postId],['forum',d?.title||'']]),'checkSmall','green'))
+   notice('已采纳最佳答案',1)
+  })
+  return true
+ }
+ if(op==='forumMove'){
+  const id=val('topicId'),target=val('targetBoardId')
+  if(!/^\d+$/.test(id)||!/^\d+$/.test(target))throw Error('话题 ID 和目标版块 ID 必须是纯数字')
+  if(!admExtraIsMod())throw Error('移动话题需要管理员或版主权限')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/forum/topics/'+id+'/move?targetBoardId='+target,'post')
+   showResult('admExtraForumMoveRes',admExtraSuccess('话题已移动',d?.title?'话题：'+d.title:'话题 #'+id,admExtraMeta([['forum','新版块 #'+target],['clock',admTime(d?.updatedAt)]]),'workflow','green'))
+   notice('话题已移动',1)
+  })
+  return true
+ }
+ if(op==='forumMerge'){
+  const id=val('topicId'),target=val('targetTopicId')
+  if(!/^\d+$/.test(id)||!/^\d+$/.test(target))throw Error('源话题和目标话题 ID 必须是纯数字')
+  if(id===target)throw Error('不能把话题合并到它自己')
+  if(!admExtraIsMod())throw Error('合并话题需要管理员或版主权限')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/forum/topics/'+id+'/merge?targetTopicId='+target,'post')
+   showResult('admExtraForumMergeRes',admExtraSuccess('话题已合并','源话题 #'+id+' 的回复已并入目标话题 #'+target,admExtraMeta([['workflow','移动楼层：'+esc(String(d?.movedPosts??'—'))],['forum','目标话题 #'+(d?.targetTopicId??target)]]),'workflow','green'))
+   notice('话题已合并',1)
+  })
+  return true
+ }
+ if(op==='forumSplit'){
+  const id=val('topicId'),raw=val('postIds'),target=val('targetBoardId'),newTitle=val('newTitle')
+  if(!/^\d+$/.test(id))throw Error('源话题 ID 必须是纯数字')
+  if(!raw)throw Error('请填写要拆出的回复 ID')
+  const postIds=raw.split(/[,，\s]+/).filter(Boolean)
+  if(!postIds.length||postIds.some(x=>!/^\d+$/.test(x)))throw Error('回复 ID 必须是逗号分隔的数字')
+  if(postIds.length>100)throw Error('一次最多拆分 100 条回复')
+  if(!/^\d+$/.test(target))throw Error('目标版块 ID 必须是纯数字')
+  if(!newTitle)throw Error('请填写新话题标题')
+  if(newTitle.length>200)throw Error('新话题标题最多 200 个字符')
+  if(!admExtraIsMod())throw Error('拆分话题需要管理员或版主权限')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/forum/topics/'+id+'/split','post',{postIds,targetBoardId:target,newTitle})
+   showResult('admExtraForumSplitRes',admExtraSuccess('话题已拆分','选中的 '+postIds.length+' 条回复已移入新话题',admExtraMeta([['forum','新话题 #'+esc(String(d?.newTopicId??d?.targetTopicId??d?.topicId??'—'))],['hash','目标版块 #'+target],['edit',newTitle]]),'workflow','purple'))
+   notice('话题已拆分',1)
+  })
+  return true
+ }
+ if(op==='copyrightReview'){
+  if(!admExtraIsMod())throw Error('版权审核需要管理员或版主权限')
+  const id=val('id'),approve=val('approve')==='true',note=val('note')
+  if(!/^\d+$/.test(id))throw Error('投诉编号必须是纯数字')
+  if(note.length>1000)throw Error('审核备注最多 1000 个字符')
+  const body={approve,note:note||undefined}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/compliance/copyright/claims/'+id+'/review','post',body)
+   showResult('admExtraCopyrightReviewRes',admExtraSuccess(approve?'版权投诉已通过（已下架）':'版权投诉已驳回','投诉 #'+(d?.id??id)+' · 状态：'+(d?.status||(approve?'TAKEDOWN_APPLIED':'REJECTED')),admExtraMeta([['scale','类型：'+(d?.targetType||'—')+' #'+(d?.targetId??'—')],d?.reviewNote?['info','备注：'+d.reviewNote]:null,d?.reviewedAt?['clock',admTime(d.reviewedAt)]:null]),'scale',approve?'red':'yellow'))
+   notice(approve?'版权投诉已通过':'版权投诉已驳回',approve?1:0);await admExtraLoadCopyrightClaims()
+  })
+  return true
+ }
+ if(op==='copyrightRestore'){
+  if(!admExtraIsMod())throw Error('恢复内容需要管理员或版主权限')
+  const id=val('id'),note=val('note')
+  if(!/^\d+$/.test(id))throw Error('投诉编号必须是纯数字')
+  if(note.length>1000)throw Error('恢复备注最多 1000 个字符')
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/compliance/copyright/claims/'+id+'/restore','post',{note:note||undefined})
+   showResult('admExtraCopyrightRestoreRes',admExtraSuccess('内容已恢复','投诉 #'+(d?.id??id)+' · 状态：'+(d?.status||'RESTORED'),admExtraMeta([['checkSmall','类型：'+(d?.targetType||'—')+' #'+(d?.targetId??'—')],d?.reviewNote?['info','备注：'+d.reviewNote]:null]),'checkSmall','green'))
+   notice('内容已恢复',1);await admExtraLoadCopyrightClaims()
+  })
+  return true
+ }
+ if(op==='conventionCreate'){
+  if(!admExtraIsMod())throw Error('创建会展需要管理员或版主权限')
+  const slug=val('slug').toLowerCase(),name=val('name'),city=val('city'),venueName=val('venueName'),startDate=val('startDate'),endDate=val('endDate')
+  if(!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug))throw Error('slug 需为 2–63 位小写字母、数字或短横线')
+  if(!name)throw Error('请填写会展名称')
+  if(!city)throw Error('请填写城市')
+  if(!startDate||!endDate)throw Error('请填写开始日期和结束日期')
+  if(endDate<startDate)throw Error('结束日期不能早于开始日期')
+  const cover=val('coverMediaId');if(cover&&!/^\d+$/.test(cover))throw Error('封面媒体 ID 必须是数字')
+  const officialInfoUrl=val('officialInfoUrl');if(officialInfoUrl){let u;try{u=new URL(officialInfoUrl)}catch(e){throw Error('官方信息链接格式不正确')}if(!['http:','https:'].includes(u.protocol))throw Error('官方信息链接只支持 http/https')}
+  const body={slug,name,city,venueName:venueName||undefined,startDate,endDate,summary:val('summary')||undefined,detailMarkdown:String(fd.get('detailMarkdown')??'')||undefined,coverMediaId:cover||undefined,officialInfoUrl:officialInfoUrl||undefined}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/conventions','post',body)
+   showResult('admExtraConvCreateRes',admExtraSuccess('会展已创建',(d?.name||name)+' · /'+String(d?.slug||slug),admExtraMeta([['calendar','日期：'+String(d?.startDate||startDate)+' ~ '+String(d?.endDate||endDate)],['location',(d?.city||city)+(d?.venueName?' · '+d.venueName:'')],['hash','状态：'+(d?.status||'PUBLISHED')]]),'calendar','green'))
+   notice('会展已创建',1)
+  })
+  return true
+ }
+ if(op==='convSubmissionReview'){
+  if(!admExtraIsMod())throw Error('会展审核需要管理员或版主权限')
+  const id=val('id'),approve=val('approve')==='true',note=val('note')
+  if(!/^\d+$/.test(id))throw Error('投稿编号必须是纯数字')
+  if(note.length>500)throw Error('审核备注最多 500 个字符')
+  const body={approve,note:note||undefined}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/conventions/community/submissions/'+id+'/review','post',body)
+   showResult('admExtraConvSubmissionReviewRes',admExtraSuccess(approve?'会展投稿已通过':'会展投稿已驳回','投稿 #'+(d?.id??id)+' · 状态：'+(d?.status||(approve?'APPROVED':'REJECTED')),admExtraMeta([['calendar',(d?.name||'—')+(d?.slug?' · /'+d.slug:'')],['eyeCheck','类型：'+(d?.submissionType||'—')],d?.reviewedAt?['clock',admTime(d.reviewedAt)]:null]),'eyeCheck',approve?'green':'yellow'))
+   notice(approve?'会展投稿已通过':'会展投稿已驳回',approve?1:0);await admExtraLoadConvSubmissions()
+  })
+  return true
+ }
+ if(op==='convClaimReview'){
+  if(!admExtraIsMod())throw Error('认领审核需要管理员或版主权限')
+  const claimId=val('claimId'),approve=val('approve')==='true',note=val('note')
+  if(!/^\d+$/.test(claimId))throw Error('认领申请编号必须是纯数字')
+  if(note.length>500)throw Error('审核备注最多 500 个字符')
+  const body={approve,note:note||undefined}
+  await admExtraDo(form,async()=>{
+   const d=await api('/api/v1/conventions/community/claims/'+claimId+'/review','post',body)
+   showResult('admExtraConvClaimReviewRes',admExtraSuccess(approve?'主办方认领已通过':'主办方认领已驳回','认领申请 #'+(d?.id??claimId)+' · 状态：'+(d?.status||(approve?'APPROVED':'REJECTED')),admExtraMeta([['calendar','会展 #'+(d?.conventionId??'—')],['user','平台：'+(d?.officialPlatform||'—')],d?.reviewNote?['info','备注：'+d.reviewNote]:null]),'eyeCheck',approve?'green':'yellow'))
+   notice(approve?'主办方认领已通过':'主办方认领已驳回',approve?1:0)
+  })
+  return true
+ }
+ return false
 }
 
 /* ---------- 表单提交统一处理 ---------- */
@@ -730,6 +1306,7 @@ document.addEventListener('submit',async e=>{
    })
    return
   }
+  if(await admExtraHandleNewSubmit(op,{form,fd,val,showResult,setErr}))return
   throw Error('未知操作：'+op)
  }catch(ex){
   setErr(admExtraZh((ex&&ex.message)||String(ex)))
@@ -762,3 +1339,132 @@ document.addEventListener('click',e=>{
   return
  }
 })
+/* 治理补充页：列表刷新按钮 */
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-extra-act]');if(!a)return
+ const act=a.dataset.extraAct
+ if(act==='refreshRecentAudit'){admExtraLoadRecentAudit();return}
+ if(act==='refreshGrowthLevels'){admExtraLoadGrowthLevels();return}
+ if(act==='refreshCreatorPending'){admExtraLoadCreatorPending();return}
+ if(act==='refreshCopyrightClaims'){admExtraLoadCopyrightClaims();return}
+ if(act==='refreshConvSubmissions'){admExtraLoadConvSubmissions();return}
+})
+
+/* ---------- 论坛裁决：话题状态 / 移动合并拆分 ---------- */
+function admExtraRenderForumTopicState(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  admExtraForm({t:'话题状态操作',ic:'shield',tone:'green'},'forumTopicState',
+   '<div class="admFormRow"><label>话题 ID <em>*</em><input name="topicId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1001"></label><label>操作 <em>*</em><select name="action"><option value="PIN">置顶（PIN）</option><option value="ESSENCE">精华（ESSENCE）</option><option value="LOCK">锁定（LOCK）</option><option value="SINK">下沉（SINK）</option><option value="SLOW">慢速模式（SLOW）</option><option value="WIKI">百科帖（WIKI）</option></select></label></div>'
+   +'<div class="admFormRow"><label>置顶范围（PIN 时使用）<select name="pinScope"><option value="NONE">取消置顶（NONE）</option><option value="BOARD">版块置顶（BOARD）</option><option value="GLOBAL">全局置顶（GLOBAL）</option></select></label><label>开关值（ESSENCE / LOCK / SINK / WIKI 时使用）<select name="value"><option value="true">开启 / 是（true）</option><option value="false">关闭 / 否（false）</option></select></label><label>慢速秒数（SLOW 时使用）<input name="seconds" type="number" min="0" max="86400" step="1" placeholder="0–86400"></label></div>'
+   +'<p class="admFormHint">'+icon('info')+'PATCH /api/v1/forum/topics/{topicId}/pin、/essence、/lock、/sink、/slow-mode、/wiki：按「操作」调用对应接口，只使用该操作需要的参数。</p>','执行话题操作')
+  +admExtraResultBox('admExtraForumStateRes')
+  +admExtraForm({t:'采纳最佳答案',ic:'checkSmall',tone:'purple'},'forumMarkSolved',
+   '<div class="admFormRow"><label>话题 ID <em>*</em><input name="topicId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1001"></label><label>回复 ID <em>*</em><input name="postId" required pattern="[0-9]+" maxlength="20" placeholder="例如 2002"></label></div>'
+   +'<p class="admFormHint">'+icon('checkSmall')+'POST /api/v1/forum/topics/{topicId}/solved?postId=…：话题作者也可在话题详情楼层里直接采纳。</p>','采纳最佳答案')
+  +admExtraResultBox('admExtraForumSolvedRes'))
+}
+function admExtraRenderForumTopicMove(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  admExtraForm({t:'移动话题',ic:'workflow',tone:'green'},'forumMove',
+   '<div class="admFormRow"><label>话题 ID <em>*</em><input name="topicId" required pattern="[0-9]+" maxlength="20" placeholder="源话题 ID"></label><label>目标版块 ID <em>*</em><input name="targetBoardId" required pattern="[0-9]+" maxlength="20" placeholder="新版块 ID"></label></div>'
+   +'<p class="admFormHint">POST /api/v1/forum/topics/{topicId}/move?targetBoardId=…</p>','移动话题')
+  +admExtraResultBox('admExtraForumMoveRes')
+  +admExtraForm({t:'合并话题',ic:'workflow',tone:'purple'},'forumMerge',
+   '<div class="admFormRow"><label>源话题 ID <em>*</em><input name="topicId" required pattern="[0-9]+" maxlength="20" placeholder="被合并的话题"></label><label>目标话题 ID <em>*</em><input name="targetTopicId" required pattern="[0-9]+" maxlength="20" placeholder="接收回复的话题"></label></div>'
+   +'<p class="admFormHint">POST /api/v1/forum/topics/{topicId}/merge?targetTopicId=…：源话题的所有回复会移入目标话题，源话题随后锁定并下沉。</p>','合并话题')
+  +admExtraResultBox('admExtraForumMergeRes')
+  +admExtraForm({t:'拆分话题',ic:'workflow',tone:'yellow'},'forumSplit',
+   '<div class="admFormRow"><label>源话题 ID <em>*</em><input name="topicId" required pattern="[0-9]+" maxlength="20" placeholder="源话题 ID"></label><label>回复 ID 列表 <em>*</em><input name="postIds" required maxlength="1000" placeholder="用逗号分隔，例如 2001,2002"></label></div>'
+   +'<div class="admFormRow"><label>目标版块 ID <em>*</em><input name="targetBoardId" required pattern="[0-9]+" maxlength="20" placeholder="新版块 ID"></label><label>新话题标题 <em>*</em><input name="newTitle" required maxlength="200" placeholder="拆分后新话题的标题"></label></div>'
+   +'<p class="admFormHint">POST /api/v1/forum/topics/{topicId}/split：请求体包含 postIds、targetBoardId、newTitle，一次最多 100 条回复。</p>','拆分话题')
+  +admExtraResultBox('admExtraForumSplitRes'))
+}
+
+/* ---------- 版权投诉：列表 / 审核 / 恢复 ---------- */
+function admExtraRenderCopyrightClaims(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  '<div class="admRuleResultActions"><label class="admExtraInline"><span>状态筛选</span><select id="admExtraCopyrightStatus"><option value="">全部</option><option value="PENDING">待处理（PENDING）</option><option value="TAKEDOWN_APPLIED">已下架（TAKEDOWN_APPLIED）</option><option value="REJECTED">已驳回（REJECTED）</option><option value="COUNTER_NOTICE_FILED">已提交反通知（COUNTER_NOTICE_FILED）</option><option value="RESTORED">已恢复（RESTORED）</option></select></label><button type="button" class="admAct purple" data-extra-act="refreshCopyrightClaims">'+icon('refreshCw')+'刷新列表</button></div>'
+  +'<div id="admExtraCopyrightList">'+admExtraLoadingHTML('正在加载版权投诉…')+'</div>'
+  +admExtraForm({t:'审核版权投诉',ic:'scale',tone:'red'},'copyrightReview',
+   '<div class="admFormRow"><label>投诉编号 <em>*</em><input name="id" required pattern="[0-9]+" maxlength="20" placeholder="填写上方卡片里的编号"></label><label>审核结果 <em>*</em><select name="approve"><option value="true">通过并下架（APPROVE）</option><option value="false">驳回投诉（REJECT）</option></select></label></div>'
+   +'<label>审核备注 note<textarea name="note" rows="3" maxlength="1000" placeholder="选填，最多 1000 字"></textarea></label>'
+   +'<p class="admFormHint">POST /api/v1/compliance/copyright/claims/{id}/review：通过后会下架被投诉内容。</p>','提交审核')
+  +admExtraResultBox('admExtraCopyrightReviewRes')
+  +admExtraForm({t:'反通知后恢复内容',ic:'refreshCw',tone:'green'},'copyrightRestore',
+   '<div class="admFormRow"><label>投诉编号 <em>*</em><input name="id" required pattern="[0-9]+" maxlength="20" placeholder="已收到反通知的投诉编号"></label></div>'
+   +'<label>恢复备注 note<textarea name="note" rows="3" maxlength="1000" placeholder="选填，例如：反通知理由成立，恢复内容"></textarea></label>'
+   +'<p class="admFormHint">POST /api/v1/compliance/copyright/claims/{id}/restore：审核反通知后恢复被下架内容。</p>','恢复内容')
+  +admExtraResultBox('admExtraCopyrightRestoreRes'))
+ const sel=$('#admExtraCopyrightStatus');if(sel)sel.onchange=()=>admExtraLoadCopyrightClaims()
+ admExtraLoadCopyrightClaims()
+}
+async function admExtraLoadCopyrightClaims(){
+ const box=$('#admExtraCopyrightList');if(!box)return
+ box.innerHTML=admExtraLoadingHTML('正在加载版权投诉…')
+ try{
+  const status=$('#admExtraCopyrightStatus')?.value||''
+  const data=await api('/api/v1/compliance/copyright/claims'+(status?'?status='+encodeURIComponent(status):''))
+  const list=Array.isArray(data)?data:[]
+  if(!box.isConnected)return
+  if(!list.length){box.innerHTML='<div class="admRuleEmpty">'+icon('checkSmall')+'<b>暂无版权投诉</b><small>当前筛选条件下没有投诉记录。</small></div>';return}
+  box.innerHTML='<div class="admOpsList">'+list.map(x=>{
+   x=x&&typeof x==='object'?x:{}
+   const tone=x.status==='TAKEDOWN_APPLIED'?'red':x.status==='PENDING'?'yellow':x.status==='REJECTED'?'purple':x.status==='COUNTER_NOTICE_FILED'?'green':'green'
+   return '<article class="admCard2 '+admToneClass(tone)+'"><div class="admCardHead"><span class="admTypeIcon">'+icon('scale')+'</span><span class="admTypeName"><b>投诉 #'+esc(String(x.id??'—'))+' · '+esc(String(x.status||'—'))+'</b><small>'+esc(String(x.targetType||'—'))+' #'+esc(String(x.targetId??'—'))+' · 投诉人 '+esc(String(x.claimantName||'—'))+'</small></span><span class="admToneBadge">'+icon('clock')+esc(admTime(x.createdAt))+'</span></div>'
+    +admExtraMeta([['user','联系方式：'+String(x.claimantContact||'—')],x.originalWorkUrl?['link','原创链接：'+x.originalWorkUrl]:null,x.proofMediaIds?.length?['image','证明媒体：'+x.proofMediaIds.join(', ')]:null])
+    +(x.statement?'<div class="admRuleCfgValue"><small class="admExtraLabel">投诉说明</small>'+admExtraFold('投诉说明',x.statement)+'</div>':'')
+    +(x.counterNoticeStatement?'<div class="admRuleCfgValue"><small class="admExtraLabel">反通知说明</small>'+admExtraFold('反通知说明',x.counterNoticeStatement)+'</div>':'')
+    +admExtraMeta([x.reviewNote?['info','审核备注：'+x.reviewNote]:null,x.reviewedAt?['clock','审核于 '+admTime(x.reviewedAt)]:null])
+    +'</article>'
+  }).join('')+'</div>'
+ }catch(e){if(box.isConnected)box.innerHTML=admExtraErrHTML(e,'加载版权投诉')}
+}
+
+/* ---------- 会展管理：创建会展 / 投稿与认领审核 ---------- */
+function admExtraRenderConvCreate(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  admExtraForm({t:'创建会展词条',ic:'calendar',tone:'green'},'conventionCreate',
+   '<div class="admFormRow"><label>会展 slug <em>*</em><input name="slug" required maxlength="63" pattern="[a-z0-9][a-z0-9-]{1,62}" placeholder="小写字母、数字或短横线，例如 christmas-furry-2026"></label><label>会展名称 <em>*</em><input name="name" required maxlength="160" placeholder="例如 圣诞兽聚"></label></div>'
+   +'<div class="admFormRow"><label>城市 <em>*</em><input name="city" required maxlength="80" placeholder="例如 上海"></label><label>场馆名称<input name="venueName" maxlength="200" placeholder="例如 国家会展中心"></label></div>'
+   +'<div class="admFormRow"><label>开始日期 <em>*</em><input name="startDate" type="date" required></label><label>结束日期 <em>*</em><input name="endDate" type="date" required></label></div>'
+   +'<div class="admFormRow"><label>封面媒体 ID（选填）<input name="coverMediaId" pattern="[0-9]+" maxlength="20" placeholder="媒体 ID"></label><label>官方信息链接（选填）<input name="officialInfoUrl" maxlength="500" placeholder="https://…"></label></div>'
+   +'<label>摘要 summary<textarea name="summary" rows="3" maxlength="2000" placeholder="会展简介"></textarea></label>'
+   +'<label>详情 detailMarkdown<textarea name="detailMarkdown" rows="5" maxlength="20000" placeholder="支持 Markdown 的会展详情"></textarea></label>'
+   +'<p class="admFormHint">'+icon('info')+'POST /api/v1/conventions：管理员和版主可创建纯信息会展词条，无需票务字段。</p>','创建会展')
+  +admExtraResultBox('admExtraConvCreateRes'))
+}
+function admExtraRenderConvCommunity(sub,body){
+ body.innerHTML=admExtraPanel(sub,
+  '<div class="admRuleResultActions"><button type="button" class="admAct purple" data-extra-act="refreshConvSubmissions">'+icon('refreshCw')+'刷新待审核投稿</button></div>'
+  +'<div id="admExtraConvSubmissionList">'+admExtraLoadingHTML('正在加载待审核会展投稿…')+'</div>'
+  +admExtraForm({t:'审核会展投稿 / 纠错',ic:'eyeCheck',tone:'green'},'convSubmissionReview',
+   '<div class="admFormRow"><label>投稿编号 <em>*</em><input name="id" required pattern="[0-9]+" maxlength="20" placeholder="填写上方卡片里的编号"></label><label>审核结果 <em>*</em><select name="approve"><option value="true">通过（APPROVE）</option><option value="false">驳回（REJECT）</option></select></label></div>'
+   +'<label>审核备注 note<textarea name="note" rows="3" maxlength="500" placeholder="选填，最多 500 字"></textarea></label>'
+   +'<p class="admFormHint">POST /api/v1/conventions/community/submissions/{id}/review：通过 NEW_CONVENTION 会创建新会展，通过 CORRECTION 会更新目标会展信息。</p>','提交审核')
+  +admExtraResultBox('admExtraConvSubmissionReviewRes')
+  +admExtraForm({t:'审核主办方认领',ic:'shieldCheck',tone:'purple'},'convClaimReview',
+   '<div class="admFormRow"><label>认领申请编号 claimId <em>*</em><input name="claimId" required pattern="[0-9]+" maxlength="20" placeholder="用户提交的认领申请 ID"></label><label>审核结果 <em>*</em><select name="approve"><option value="true">通过（APPROVE）</option><option value="false">驳回（REJECT）</option></select></label></div>'
+   +'<label>审核备注 note<textarea name="note" rows="3" maxlength="500" placeholder="选填，最多 500 字"></textarea></label>'
+   +'<p class="admFormHint">POST /api/v1/conventions/community/claims/{claimId}/review：只处理状态为 PENDING_REVIEW 的认领申请。</p>','审核认领')
+  +admExtraResultBox('admExtraConvClaimReviewRes'))
+ admExtraLoadConvSubmissions()
+}
+async function admExtraLoadConvSubmissions(){
+ const box=$('#admExtraConvSubmissionList');if(!box)return
+ box.innerHTML=admExtraLoadingHTML('正在加载待审核会展投稿…')
+ try{
+  const data=await api('/api/v1/conventions/community/submissions/pending')
+  const list=Array.isArray(data)?data:[]
+  if(!box.isConnected)return
+  if(!list.length){box.innerHTML='<div class="admRuleEmpty">'+icon('checkSmall')+'<b>暂无待审核投稿</b><small>当前没有等待审核的会展投稿或纠错。</small></div>';return}
+  box.innerHTML='<div class="admOpsList">'+list.map(x=>{
+   x=x&&typeof x==='object'?x:{}
+   const tone=x.submissionType==='CORRECTION'?'purple':'green'
+   return '<article class="admCard2 '+admToneClass(tone)+'"><div class="admCardHead"><span class="admTypeIcon">'+icon('calendar')+'</span><span class="admTypeName"><b>投稿 #'+esc(String(x.id??'—'))+' · '+esc(String(x.name||'—'))+'</b><small>'+esc(String(x.submissionType||'—'))+(x.slug?' · /'+esc(x.slug):'')+' · 状态 '+esc(String(x.status||'PENDING'))+'</small></span><span class="admToneBadge">'+icon('clock')+esc(admTime(x.createdAt))+'</span></div>'
+    +admExtraMeta([x.targetConventionId?['calendar','目标会展 #'+x.targetConventionId]:null,[ 'location',(x.city||'—')+(x.venue?' · '+x.venue:'')],(x.startDate||x.endDate)?['clock',(x.startDate||'—')+' ~ '+(x.endDate||'—')]:null,x.websiteUrl?['link','官网：'+x.websiteUrl]:null])
+    +admExtraMeta([['user','提交用户 #'+(x.submittedBy??'—')],x.sourceProofUrl?['link','来源证明：'+x.sourceProofUrl]:null])
+    +(x.description?'<div class="admRuleCfgValue"><small class="admExtraLabel">说明</small>'+admExtraFold('说明',x.description)+'</div>':'')
+    +'</article>'
+  }).join('')+'</div>'
+ }catch(e){if(box.isConnected)box.innerHTML=admExtraErrHTML(e,'加载待审核会展投稿')}
+}
