@@ -1,5 +1,6 @@
-const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,k=>'&#'+k.charCodeAt(0)+';'),PC=()=>matchMedia('(min-width:1024px)').matches,PHONE=()=>!PC()
+const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"'`]/g,k=>'&#'+k.charCodeAt(0)+';'),PC=()=>matchMedia('(min-width:1024px)').matches,PHONE=()=>!PC()
 const btn=(a,t,c='')=>`<button type="button" data-go="${esc(a)}" class="${c}">${t}</button>`,base='/api/v1/'
+function uid(){const c=globalThis.crypto;if(!c)throw Error('当前环境不支持安全随机数，请使用 HTTPS 访问');if(typeof c.randomUUID==='function')return c.randomUUID();const b=c.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;let s='';for(let i=0;i<16;i++){if(i===4||i===6||i===8||i===10)s+='-';s+=b[i].toString(16).padStart(2,'0')}return s}
 let user=JSON.parse(sessionStorage.getItem('session')||localStorage.getItem('session')||'null'),renew,seq=0,tab=0,page=5,gallery=false,items=[],challenge,ops=[],spec,delay=0
 const nav=['广场','档案','探索','论坛','创作者','发现'],urls=['artworks','fursonas','conventions','forum/topics','creators'],filters=['最新','绘画','兽装摄影','关注'],auth=['login','register','login/otp','password/reset','login/mfa'],titles=['登录星绒','创建账号','验证码登录','重置密码','二次验证']
 const ready=fetch('/spec.json').then(r=>r.json()).then(s=>{spec=s;for(let [path,obj] of Object.entries(s.paths))for(let [method,v] of Object.entries(obj))ops.push({...v,path,method})})
@@ -12,14 +13,20 @@ bar()
 }
 async function api(path,method='get',body,extra={},anon=false){
 if(!path.startsWith('/'))path=base+path
+{
+let safeUrl
+try{safeUrl=new URL(path,location.origin)}catch(e){throw Error('非法请求地址')}
+if(safeUrl.origin!==location.origin)throw Error('禁止向站外发送请求')
+path=safeUrl.pathname+safeUrl.search
+}
 if(!anon&&user&&Date.parse(user.accessTokenExpiresAt)<Date.now()+20000){
 let old=user
 await (renew??=api('auth/refresh','post',{refreshToken:user.refreshToken},{},true).then(v=>{if(user===old)save(v)}).catch(e=>{if(e.status===401)save(null);throw e}).finally(()=>renew=null))}
 let headers={'X-Station':'3007',...extra}
 if(user&&!anon&&!path.startsWith('/api/open/'))headers.Authorization='Bearer '+user.accessToken
-if(method!=='get')headers['Idempotency-Key']=crypto.randomUUID()
+if(method!=='get')headers['Idempotency-Key']=uid()
 if(body&&!(body instanceof FormData)){headers['Content-Type']='application/json';body=JSON.stringify(body)}
-let r=await fetch(path,{method,headers,body,signal:AbortSignal.timeout(30000)})
+let r=await fetch(path,{method,headers,body,credentials:'same-origin',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)})
 if(!r.ok&&r.status>=500)throw Error('服务暂时不可用，请稍后再试（'+r.status+'）')
 if(r.ok&&!r.headers.get('content-type')?.includes('json'))return await r.text()
 let j=await r.text().then(parseExact).catch(()=>null)
