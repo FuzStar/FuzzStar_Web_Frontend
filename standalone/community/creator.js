@@ -21,8 +21,9 @@ cvTicket=await api('verification/creators/challenge','post',d)
 return cvStep2()
 }
 const d=Object.fromEntries(new FormData(f))
-const ids=String(d.proofMediaIds||'').split(/[,\s，]+/).map(Number).filter(n=>Number.isInteger(n)&&n>0)
+const ids=String(d.proofMediaIds||'').split(/[,\s，]+/).filter(Boolean)
 if(!ids.length)throw Error('至少填 1 个作品素材编号')
+if(ids.some(n=>!/^\d+$/.test(n)))throw Error('作品素材编号必须是数字，多个用逗号分隔')
 const urls=String(d.portfolioUrls||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)
 const r=await api('verification/creators/'+cvTicket.id+'/submit','post',{proofMediaIds:ids,portfolioUrls:urls,note:String(d.note||'').trim()})
 cvTicket=null
