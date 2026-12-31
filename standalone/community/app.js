@@ -28,7 +28,7 @@ return j&&'data' in j?j.data:j
 }
 
 function modal(title,html){
-dlg.setAttribute('aria-label',title);dlg.style.translate='';dlg.classList.remove('searchPage','fullDlg','bottomSheet','viewer','profileSheet','sideDrawer','passDlg')
+dlg.setAttribute('aria-label',title);dlg.style.translate='';dlg.classList.remove('searchPage','fullDlg','bottomSheet','viewer','profileSheet','sideDrawer','passDlg','admAskDlg')
 const scan=title==='我的设置'?btn('openScanner',icon('scan'),'round push'):''
 dlg.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+scan+btn('close',icon('close'),'round'+(scan?'':' push'))+'</div>'+html+'<div class="error" role="alert"></div>';dlg.showModal();dlg.scrollTop=0
 }
@@ -358,6 +358,14 @@ e.preventDefault();let f=e.target;if(f.busy)return;f.busy=true;let b=f.querySele
 try{
 let data=Object.fromEntries(new FormData(f))
 if(f.id==='totpForm')return await submitTotp(f)
+if(f.id==='recoveryRegenForm')return await submitRecoveryRegen(f)
+if(f.id==='recoveryVerifyForm')return await submitRecoveryVerify(f)
+if(f.id==='stepUpForm')return await submitStepUp(f)
+if(f.id==='copyrightClaimForm')return await submitCopyrightClaim(f)
+if(f.id==='copyrightCounterForm')return await submitCopyrightCounter(f)
+if(f.id==='convSubmissionForm')return await submitConvSubmission(f)
+if(f.id==='convClaimForm')return await submitConvClaim(f)
+if(f.id==='convClaimSubmitForm')return await submitConvClaimFinal(f)
 if(f.id==='sheetForm')return await sendSheet(f)
 if(f.id==='lookup')return await lookupSearch(f)
 if(f.id==='editProfile')return await updateProfile(f)
@@ -472,6 +480,13 @@ if(a==='totp')return startTotp()
 if(a==='stopTotp')return showTotpDisable()
 if(a==='copySeed')return await copySeed(b)
 if(a==='doneTotp')return manageAccount()
+if(a==='recoveryCodes')return user?recoveryPage():account(0)
+if(a==='stepUp')return user?stepUpPage():account(0)
+if(a==='refreshRecovery')return loadRecoveryStatus()
+if(a==='refreshStepUp')return loadStepUpStatus()
+if(a==='copyRecoveryCodes')return await copyRecoveryCodes(b)
+if(a==='copyright')return user?copyrightSheet():account(0)
+if(a==='conventionCommunity')return user?conventionCommunitySheet():account(0)
 if(a==='meMenu')return meMenuSheet()
 if(a==='becomeCreator')return creatorApply()
 if(a==='history'||a==='comments')return activityPage(a)
