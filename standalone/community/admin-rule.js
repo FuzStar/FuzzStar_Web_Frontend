@@ -42,7 +42,7 @@ function admRuleErrText(e,action,perm){
  if(e&&(e.status===403||e.status===401))return admRuleUserName()+' 没有「'+action+'」权限'+(perm?'（'+perm+'）':'')+'，请联系管理员分配权限'
  return (e&&e.message)||String(e)
 }
-function admRuleSubs(mod){return (mod?.subs||[]).filter(s=>admRuleCan(s.perm))}
+function admRuleSubs(mod){return (mod?.subs||[]).filter(s=>admRuleCan(s.perm)&&(!s.pcOnly||admPc()))}
 function admRuleMods(){return ADM_RULES.filter(m=>admRuleSubs(m).length)}
 function admRuleResolve(){
  const mods=admRuleMods();if(!mods.length)return {mods,mod:null,subs:[],sub:null}
