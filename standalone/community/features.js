@@ -601,6 +601,8 @@ function conventionExtras(root,c){
  localAction(controls,'登记',()=>change(false))
  localAction(controls,'撤销登记',()=>change(true))
  controls.append(summary);refresh()
+ localAction(controls,'投稿纠错',()=>conventionCommunitySheet({convention:c,tab:'submission',defaultType:'CORRECTION'}))
+ localAction(controls,'认领主办方',()=>conventionCommunitySheet({convention:c,tab:'claim'}))
  lazySection(controls,'相关作品',async el=>artworkLinks(el,await readOnce(prefix+'/artworks')))
 }
 async function scheduleButtons(el,arr){
@@ -764,6 +766,17 @@ function floorTools(article,post,topic,me){
   post.likeCount=Math.max(0,Number(post.likeCount||0)+(on?-1:1))
   b.textContent=likeText()
  })
+ if(topic&&me&&String(topic.authorUserId)===String(me)&&Number(post.postNumber)!==1){
+  const solved=String(topic.solvedPostId??'')===id
+  const solveBtn=localAction(article,solved?'已采纳为答案':'采纳为答案',async b=>{
+   if(!confirm('确认把这条回复采纳为话题的最佳答案？'))return
+   await api('forum/topics/'+encodeURIComponent(String(topic.id))+'/solved?postId='+encodeURIComponent(id),'post')
+   topic.solvedPostId=post.id
+   article.closest('#comments,.modalBody,body')?.querySelectorAll('.localAction').forEach(x=>{if(x.textContent==='采纳为答案'||x.textContent==='已采纳为答案'){x.textContent='已采纳为答案';x.onclick=null}})
+   notice('已采纳为最佳答案',true)
+  })
+  if(solved){solveBtn.disabled=true;solveBtn.textContent='已采纳为答案'}
+ }
  if(!me||String(post.authorUserId)!==String(me))return
  localAction(article,'编辑回复',()=>{
   if(article.querySelector('textarea'))return
@@ -806,4 +819,182 @@ async function mutedFilters(){
   }
  }
  await refresh()
+}
+
+/* ---------- 普通用户：版权投诉（提交投诉 / 反通知） ---------- */
+let lastCopyrightClaimId=''
+function copyrightSheet(){
+ modal('版权投诉','<section id="copyrightPanel">'
+ +'<div class="accSec"><div class="accHead"><h3>提交侵权投诉</h3></div><form id="copyrightClaimForm" autocomplete="off">'
+ +'<div class="admFormRow"><label>投诉人姓名 <em>*</em><input name="claimantName" required maxlength="120" placeholder="请输入真实姓名或权利人名称"></label><label>联系方式 <em>*</em><input name="claimantContact" required maxlength="200" placeholder="邮箱或手机号"></label></div>'
+ +'<div class="admFormRow"><label>被投诉内容类型 <em>*</em><select name="targetType"><option value="ARTWORK">作品（ARTWORK）</option><option value="FURSONA">设子档案（FURSONA）</option><option value="FURSUIT">兽装档案（FURSUIT）</option><option value="COMMENT">评论（COMMENT）</option></select></label><label>被投诉内容 ID <em>*</em><input name="targetId" required pattern="[0-9]+" maxlength="20" placeholder="例如 1001"></label></div>'
+ +'<label>原创作品链接（选填）<input name="originalWorkUrl" maxlength="500" placeholder="https://…"></label>'
+ +'<label>证明材料媒体 ID（选填，最多 10 个，用逗号分隔）<input name="proofMediaIds" maxlength="200" placeholder="例如 101,102"></label>'
+ +'<label>投诉说明 <em>*</em><textarea name="statement" rows="4" required maxlength="5000" placeholder="请说明侵权事实、权利归属和处理诉求"></textarea></label>'
+ +'<button class="primary" type="submit">提交版权投诉</button></form><div id="copyrightClaimResult"></div></div>'
+ +'<div class="accSec"><div class="accHead"><h3>提交反通知</h3></div><form id="copyrightCounterForm" autocomplete="off">'
+ +'<label>版权投诉编号 <em>*</em><input name="claimId" required pattern="[0-9]+" maxlength="20" placeholder="提交投诉后会返回编号"></label>'
+ +'<label>反通知说明 <em>*</em><textarea name="statement" rows="4" required maxlength="5000" placeholder="请说明内容不侵权或已被授权的事实与依据"></textarea></label>'
+ +'<button class="primary" type="submit">提交反通知</button></form><div id="copyrightCounterResult"></div></div>'
+ +'</section>')
+ dlg.classList.add('fullDlg')
+}
+async function submitCopyrightClaim(f){
+ const g=n=>f.elements[n]?.value.trim()||''
+ const claimantName=g('claimantName'),claimantContact=g('claimantContact'),targetType=g('targetType'),targetId=g('targetId'),statement=g('statement')
+ if(!claimantName||!claimantContact||!targetId||!statement)return notice('请填写带 * 的必填项')
+ if(!/^\d+$/.test(targetId))return notice('被投诉内容 ID 必须是纯数字')
+ const idsRaw=g('proofMediaIds')
+ const proofMediaIds=idsRaw?idsRaw.split(/[,，\s]+/).filter(Boolean):[]
+ if(proofMediaIds.some(x=>!/^\d+$/.test(x)))return notice('证明材料媒体 ID 必须是逗号分隔的数字')
+ if(proofMediaIds.length>10)return notice('证明材料媒体最多 10 个')
+ const body={claimantName,claimantContact,targetType,targetId,statement}
+ if(g('originalWorkUrl'))body.originalWorkUrl=g('originalWorkUrl')
+ if(proofMediaIds.length)body.proofMediaIds=proofMediaIds
+ const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+ try{
+  const d=await api('compliance/copyright/claims','post',body)||{}
+  lastCopyrightClaimId=d.id!=null?String(d.id):''
+  const box=$('#copyrightClaimResult')
+  if(box)box.innerHTML='<div class="accSec"><h3>投诉已提交</h3><p>投诉编号：<b>'+esc(lastCopyrightClaimId||'—')+'</b>，当前状态：'+esc(d.status||'PENDING')+'。</p></div>'
+  const ci=document.querySelector('#copyrightCounterForm input[name="claimId"]')
+  if(ci&&lastCopyrightClaimId)ci.value=lastCopyrightClaimId
+  notice('版权投诉已提交',true)
+ }catch(e){notice(userErrText(e,'投诉提交失败'))}
+ finally{if(btnEl)btnEl.disabled=false}
+}
+async function submitCopyrightCounter(f){
+ const claimId=f.elements.claimId?.value.trim()||'',statement=f.elements.statement?.value.trim()||''
+ if(!/^\d+$/.test(claimId))return notice('版权投诉编号必须是纯数字')
+ if(!statement)return notice('请填写反通知说明')
+ const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+ try{
+  const d=await api('compliance/copyright/claims/'+encodeURIComponent(claimId)+'/counter-notice','post',{statement})||{}
+  const box=$('#copyrightCounterResult')
+  if(box)box.innerHTML='<div class="accSec"><h3>反通知已提交</h3><p>投诉编号：<b>'+esc(String(d.id??claimId))+'</b>，当前状态：'+esc(d.status||'COUNTER_NOTICE_FILED')+'。</p></div>'
+  notice('反通知已提交',true);f.reset()
+ }catch(e){notice(userErrText(e,'反通知提交失败'))}
+ finally{if(btnEl)btnEl.disabled=false}
+}
+
+/* ---------- 普通用户：会展社区投稿与主办方认领 ---------- */
+function conventionCommunitySheet(opts={}){
+ const c=opts.convention||{},isCorrection=opts.defaultType==='CORRECTION'||!!c.id
+ const v=(x,max=200)=>esc(String(x??'').slice(0,max))
+ modal('会展投稿与认领','<section id="convCommunityPanel">'
+ +'<div class="accSec"><div class="accHead"><h3>投稿 / 纠错</h3></div><form id="convSubmissionForm" autocomplete="off">'
+ +'<label>投稿类型 <em>*</em><select name="submissionType"><option value="CORRECTION"'+(isCorrection?' selected':'')+'>纠错已有会展词条（CORRECTION）</option><option value="NEW_CONVENTION"'+(!isCorrection?' selected':'')+'>新建会展词条（NEW_CONVENTION）</option></select></label>'
+ +'<div class="admFormRow"><label>目标会展 ID（纠错必填）<input name="targetConventionId" pattern="[0-9]+" maxlength="20" value="'+v(c.id,20)+'" placeholder="例如 12"></label><label>会展 slug（新建必填）<input name="slug" maxlength="80" value="'+v(c.slug,80)+'" placeholder="例如 christmas-furry-2026"></label></div>'
+ +'<div class="admFormRow"><label>会展名称 <em>*</em><input name="name" required maxlength="160" value="'+v(c.name,160)+'" placeholder="例如 圣诞兽聚"></label><label>城市<input name="city" maxlength="80" value="'+v(c.city,80)+'" placeholder="例如 上海"></label></div>'
+ +'<label>场馆<input name="venue" maxlength="200" value="'+v(c.venueName||c.venue,200)+'" placeholder="例如 国家会展中心"></label>'
+ +'<div class="admFormRow"><label>开始日期<input name="startDate" type="date" value="'+v(c.startDate,10)+'"></label><label>结束日期<input name="endDate" type="date" value="'+v(c.endDate,10)+'"></label></div>'
+ +'<label>官网链接（选填，http/https）<input name="websiteUrl" maxlength="300" value="'+v(c.officialInfoUrl,300)+'" placeholder="https://…"></label>'
+ +'<label>官方来源证明链接 <em>*</em><input name="sourceProofUrl" required maxlength="500" placeholder="必须为 https:// 官方公告或主页链接"></label>'
+ +'<label>说明（选填）<textarea name="description" rows="4" maxlength="2000" placeholder="补充会展信息或纠错依据">'+v(c.summary,2000)+'</textarea></label>'
+ +'<button class="primary" type="submit">提交投稿</button></form><div id="convSubmissionResult"></div></div>'
+ +'<div class="accSec"><div class="accHead"><h3>认领主办方</h3></div><form id="convClaimForm" autocomplete="off">'
+ +'<div class="admFormRow"><label>会展 ID <em>*</em><input name="conventionId" required pattern="[0-9]+" maxlength="20" value="'+v(c.id,20)+'" placeholder="例如 12"></label><label>官方平台 <em>*</em><input name="officialPlatform" required maxlength="40" placeholder="例如 X / 微博 / 官网"></label></div>'
+ +'<label>官方主页链接 <em>*</em><input name="officialProfileUrl" required maxlength="500" placeholder="必须为 https:// 官方主页或公告链接"></label>'
+ +'<button class="primary" type="submit">获取认领挑战码</button></form><div id="convClaimResult"></div>'
+ +'<form id="convClaimSubmitForm" autocomplete="off"><label>认领申请 ID <em>*</em><input name="claimId" required pattern="[0-9]+" maxlength="20" placeholder="获取挑战码后自动填入"></label><button class="primary" type="submit">提交认领审核</button></form><div id="convClaimSubmitResult"></div></div>'
+ +'</section>')
+ dlg.classList.add('fullDlg')
+}
+async function submitConvSubmission(f){
+ const g=n=>f.elements[n]?.value.trim()||''
+ const submissionType=g('submissionType'),targetRaw=g('targetConventionId'),slug=g('slug'),name=g('name'),sourceProofUrl=g('sourceProofUrl')
+ if(!name)return notice('请填写会展名称')
+ if((submissionType==='CORRECTION'||!submissionType)&&!targetRaw)return notice('纠错投稿需要填写目标会展 ID')
+ if(targetRaw&&!/^\d+$/.test(targetRaw))return notice('目标会展 ID 必须是纯数字')
+ if(submissionType==='NEW_CONVENTION'){
+  if(!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug))return notice('新建投稿的 slug 需为 2–63 位小写字母、数字或短横线')
+ }
+ let proof;try{proof=new URL(sourceProofUrl)}catch(e){return notice('官方来源证明链接格式不正确')}
+ if(proof.protocol!=='https:')return notice('官方来源证明链接必须使用 HTTPS')
+ const websiteUrl=g('websiteUrl');if(websiteUrl){let u;try{u=new URL(websiteUrl)}catch(e){return notice('官网链接格式不正确')}if(!['http:','https:'].includes(u.protocol))return notice('官网链接只支持 http/https')}
+ const startDate=g('startDate'),endDate=g('endDate')
+ if(startDate&&endDate&&endDate<startDate)return notice('结束日期不能早于开始日期')
+ const body={submissionType:submissionType||'NEW_CONVENTION',name,sourceProofUrl}
+ if(targetRaw)body.targetConventionId=targetRaw
+ if(slug)body.slug=slug
+ if(g('city'))body.city=g('city')
+ if(g('venue'))body.venue=g('venue')
+ if(startDate)body.startDate=startDate
+ if(endDate)body.endDate=endDate
+ if(websiteUrl)body.websiteUrl=websiteUrl
+ if(g('description'))body.description=g('description')
+ const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+ try{
+  const d=await api('conventions/community/submissions','post',body)||{}
+  const box=$('#convSubmissionResult')
+  if(box)box.innerHTML='<div class="accSec"><h3>投稿已提交</h3><p>投稿编号：<b>'+esc(String(d.id??'—'))+'</b>，当前状态：'+esc(d.status||'PENDING')+'。审核通过后会更新或创建会展词条。</p></div>'
+  notice('投稿已提交，等待审核',true)
+ }catch(e){notice(userErrText(e,'投稿提交失败'))}
+ finally{if(btnEl)btnEl.disabled=false}
+}
+async function submitConvClaim(f){
+ const g=n=>f.elements[n]?.value.trim()||''
+ const id=g('conventionId'),platform=g('officialPlatform'),profileUrl=g('officialProfileUrl')
+ if(!/^\d+$/.test(id))return notice('会展 ID 必须是纯数字')
+ if(!platform)return notice('请填写官方平台')
+ let u;try{u=new URL(profileUrl)}catch(e){return notice('官方主页链接格式不正确')}
+ if(u.protocol!=='https:')return notice('官方主页链接必须使用 HTTPS')
+ const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+ try{
+  const d=await api('conventions/community/'+encodeURIComponent(id)+'/claims','post',{officialPlatform:platform,officialProfileUrl:profileUrl})||{}
+  const box=$('#convClaimResult')
+  if(box)box.innerHTML='<div class="accSec"><h3>认领挑战码已生成</h3><p>认领申请编号：<b>'+esc(String(d.id??'—'))+'</b></p><p>挑战码：<code>'+esc(d.challengeCode||'—')+'</code></p><p>有效期至：'+esc(accWhen(d.challengeExpiresAt))+'，状态：'+esc(d.status||'CHALLENGE_ISSUED')+'。</p><small>请先把挑战码发布到你的官方主页或简介中，再点击下方「提交认领审核」。</small></div>'
+  const input=document.querySelector('#convClaimSubmitForm input[name="claimId"]');if(input&&d.id!=null)input.value=String(d.id)
+  notice('认领挑战码已生成',true)
+ }catch(e){notice(userErrText(e,'认领申请创建失败'))}
+ finally{if(btnEl)btnEl.disabled=false}
+}
+async function submitConvClaimFinal(f){
+ const claimId=f.elements.claimId?.value.trim()||''
+ if(!/^\d+$/.test(claimId))return notice('认领申请 ID 必须是纯数字')
+ const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+ try{
+  const d=await api('conventions/community/claims/'+encodeURIComponent(claimId)+'/submit','post',{})||{}
+  const box=$('#convClaimSubmitResult')
+  if(box)box.innerHTML='<div class="accSec"><h3>认领申请已提交审核</h3><p>认领申请编号：<b>'+esc(String(d.id??claimId))+'</b>，当前状态：'+esc(d.status||'PENDING_REVIEW')+'。</p></div>'
+  notice('认领申请已提交审核',true)
+ }catch(e){notice(userErrText(e,'认领提交失败'))}
+ finally{if(btnEl)btnEl.disabled=false}
+}
+
+function userErrText(e,fallback){
+ const m=String(e?.message||'')
+ const map={
+  'Copyright claim not found':'未找到对应的版权投诉',
+  'originalWorkUrl must be an http(s) URL':'原创作品链接必须是 http/https 链接',
+  'Only pending claims can accept counter notices':'只有待处理的版权投诉才能提交反通知',
+  'Convention not found':'未找到对应的会展词条',
+  'Target convention not found':'未找到目标会展词条，请检查会展 ID',
+  'Organizer claim not found':'未找到对应的认领申请',
+  'Convention submissions are disabled':'会展投稿功能当前未启用',
+  'Convention organizer claims are disabled':'主办方认领功能当前未启用',
+  'targetConventionId is required for CORRECTION submissions':'纠错投稿需要填写目标会展 ID',
+  'Invalid convention slug':'会展 slug 格式不正确',
+  'Convention name is required':'请填写会展名称',
+  'Claim challenge code has expired':'认领挑战码已过期，请重新获取',
+  'Claim cannot be submitted in status':'当前认领申请状态不允许提交审核',
+  'Convention slug already exists':'该会展 slug 已被使用，请换一个',
+  'Slug already exists':'该会展 slug 已被使用，请换一个',
+  'Submission type is required':'请选择投稿类型',
+  'Invalid submission type':'投稿类型不正确',
+  'Source proof url is required':'请填写官方来源证明链接',
+  'Source proof url must be https':'官方来源证明链接必须使用 HTTPS',
+  'Only pending submissions can be reviewed':'只有待审核的投稿才能审核',
+  'Only pending claims can be reviewed':'只有待审核的认领申请才能审核',
+  'Official platform is required':'请填写官方平台',
+  'Official profile url is required':'请填写官方主页链接',
+  'Official profile url must be https':'官方主页链接必须使用 HTTPS',
+  'Only challenge-issued claims can be submitted':'只有已获取挑战码的认领申请才能提交审核',
+  'Counter-notice is only allowed after takedown is applied':'只有已下架的内容才能提交反通知',
+  'Copyright takedown workflow is disabled':'版权投诉流程当前未启用'
+ }
+ if(map[m])return map[m]
+ if(e?.status===403)return '当前账号没有执行这个操作的权限'
+ if(e?.status===429)return '操作过于频繁，请稍后再试'
+ return m||fallback
 }
