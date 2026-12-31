@@ -81,9 +81,9 @@ body.admRoute header .bar{height:64px}
 .admStatIcon svg{width:17px;height:17px}
 .admStat small{margin:0;color:#8a8681;font-size:12px}
 .admStat b{font-size:24px;line-height:1.1;font-weight:750;color:#1b1c1f;letter-spacing:-.02em}
-nav.admNav{width:min(95%,520px)}
-nav.admNav i{width:calc((100% - 12px)/5)}
-nav.admNav button{width:20%;font-size:11.5px;padding:7px 0;gap:2px}
+nav.admNav{width:min(95%,520px);--n:5}
+nav.admNav i{width:calc((100% - 12px)/var(--n,5))}
+nav.admNav button{width:calc(100% / var(--n,5));font-size:11.5px;padding:7px 0;gap:2px}
 nav.admNav svg{width:21px;height:21px}
 @media(max-width:380px){.admStat b{font-size:21px}.admStat{padding:12px}.admGrid{grid-template-columns:1fr}}
 
@@ -124,9 +124,11 @@ nav.admNav svg{width:21px;height:21px}
 .admTabCount:empty{display:none}
 .admRefresh{width:32px;height:32px;min-width:32px;padding:7px;flex:none;background:#f5f4f2;color:#4b4641}
 .admRefresh svg{width:16px;height:16px}
-.admFilters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 2px;scrollbar-width:none}
-.admFilters::-webkit-scrollbar{display:none}
-.admFilter{flex:none;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #e6e3df;color:#6b6660;font-size:11.5px}
+.admFiltersWrap{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;width:100%}
+.admFilters{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:2px 0;min-width:0;width:100%}
+.admFilters.is-collapsed{overflow:hidden}
+.admFiltersMore{flex:none;align-self:flex-start}
+.admFilter{flex:none;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #e6e3df;color:#6b6660;font-size:11.5px;white-space:nowrap}
 .admFilter.on{background:#1b1c1f;border-color:#1b1c1f;color:#fff}
 .admHallStats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .admPill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid transparent}
@@ -508,3 +510,166 @@ nav.admNav svg{width:21px;height:21px}
  .admOpsHeadBtn{width:100%;margin-left:0;justify-content:center}
  .admOpsKV{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ---------- 管理 · 人员与权限（后端现有 RBAC：角色 / 权限 / 账号授权） ---------- */
+.admMgrPage{display:flex;flex-direction:column;min-width:0}
+.admMgrTitle{display:flex;align-items:center;gap:10px;padding:2px 0 12px;min-width:0}
+.admMgrTitleIcon{width:38px;height:38px;border-radius:13px;background:#f2ecff;color:#7c3aed;display:grid;place-items:center;flex:none}
+.admMgrTitleIcon svg{width:20px;height:20px}
+.admMgrTitle>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.admMgrTitle b{font-size:16px;color:#1b1c1f;font-weight:750;letter-spacing:-.01em}
+.admMgrTitle small{font-size:11.5px;line-height:1.45;color:#8a8681;overflow-wrap:anywhere}
+.admMgrSticky{z-index:25}
+.admMgrL1{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none;min-width:0}
+.admMgrL1::-webkit-scrollbar{display:none}
+.admMgrL1Btn{flex:none;display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:16px;background:#fff;border:1px solid #e7e2dc;color:#4b4641;font-size:12.5px;font-weight:650;white-space:nowrap;box-shadow:0 1px 4px #1b141008}
+.admMgrL1Btn>svg{width:16px;height:16px;color:var(--tone);flex:none}
+.admMgrL1Btn.on{background:#1b1c1f;border-color:#1b1c1f;color:#fff;box-shadow:0 5px 14px -8px #1b141066}
+.admMgrL1Btn.on>svg{color:#fff}
+.admMgrL2{display:flex;gap:6px;overflow-x:auto;padding:2px 0 2px;scrollbar-width:none;min-width:0}
+.admMgrL2::-webkit-scrollbar{display:none}
+.admMgrL2Btn{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #e6e1dc;color:#6b635c;font-size:11.5px;font-weight:600;white-space:nowrap}
+.admMgrL2Btn>svg{width:13px;height:13px;color:var(--tone);flex:none}
+.admMgrL2Btn.on{background:var(--tone-bg);border-color:var(--tone-border);color:var(--tone)}
+.admMgrBody{display:flex;flex-direction:column;gap:10px;min-width:0}
+.admMgrPanel{position:relative;border-left:4px solid var(--tone,#d8d2cb);min-width:0}
+.admMgrPanelHead{display:flex;align-items:flex-start;gap:9px;margin-bottom:11px;flex-wrap:wrap;min-width:0}
+.admMgrPanelHead .admTypeIcon{flex:none;background:var(--tone-bg,#f5f4f2);color:var(--tone,#6b635c)}
+.admMgrPanelTitle{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 160px}
+.admMgrPanelTitle b{font-size:14.5px;color:#1b1c1f;font-weight:700;overflow-wrap:anywhere}
+.admMgrPanelTitle small{font-size:11.5px;line-height:1.5;color:#8a8681;overflow-wrap:anywhere}
+.admMgrPermBadge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:#f5f0ff;color:#6d28d9;border:1px solid #e4d8ff;font-size:10px;font-family:ui-monospace,monospace;white-space:nowrap}
+.admMgrPermBadge svg{width:11px;height:11px}
+.admMgrRefresh{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:#f5f4f2;color:#5c5550;font-size:11px;font-weight:600;border:1px solid #ebe6e0}
+.admMgrRefresh svg{width:12px;height:12px}
+.admMgrStats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
+.admMgrPill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--tone-border);background:var(--tone-bg);color:#5d5750}
+.admMgrPill svg{width:12px;height:12px;color:var(--tone)}
+.admMgrPill b{color:#1b1c1f}
+.admMgrList{display:flex;flex-direction:column;gap:9px;min-width:0}
+.admMgrCard{--tone:#9ca3af;--tone-bg:#f3f4f6;--tone-border:#e5e7eb;position:relative;border:1px solid #ece8e3;border-left:3px solid var(--tone);border-radius:15px;padding:11px 12px;background:#fff;min-width:0}
+.admMgrCardHead{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0}
+.admMgrCardIcon{width:29px;height:29px;border-radius:10px;background:var(--tone-bg);color:var(--tone);display:grid;place-items:center;flex:none}
+.admMgrCardIcon svg{width:15px;height:15px}
+.admMgrCardName{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 130px}
+.admMgrCardName b{font-size:13px;color:#1b1c1f;font-weight:680;overflow-wrap:anywhere}
+.admMgrCardName small{font-size:10.5px;color:#9a968f;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+.admMgrBadge{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:999px;font-size:10px;font-weight:650;border:1px solid var(--tone-border);background:var(--tone-bg);color:var(--tone);white-space:nowrap}
+.admMgrBadge svg{width:11px;height:11px}
+.admMgrDesc{margin:8px 0 7px;font-size:12px;line-height:1.55;color:#5d5750;overflow-wrap:anywhere}
+.admMgrChips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 6px;min-width:0}
+.admMgrChip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 8px;border-radius:9px;font-size:10.5px;line-height:1.3;font-weight:600;border:1px solid var(--tone-border);background:var(--tone-bg);color:var(--tone);overflow-wrap:anywhere}
+.admMgrChip svg{width:11px;height:11px;flex:none}
+.admMgrMeta{display:flex;flex-wrap:wrap;gap:5px 11px;font-size:10.5px;color:#8a8681;margin:5px 0 0}
+.admMgrMeta span{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
+.admMgrMeta svg{width:12px;height:12px;flex:none}
+.admMgrMeta b{color:#4b4641}
+.admMgrCardActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.admMgrAct{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:11px;font-size:11px;font-weight:650;border:1px solid var(--tone-border);background:var(--tone-bg);color:var(--tone);white-space:nowrap}
+.admMgrAct svg{width:13px;height:13px}
+.admMgrSkeleton{display:flex;align-items:center;gap:7px;padding:18px 12px;font-size:12px;color:#8a8681}
+.admMgrSkeleton svg{width:16px;height:16px;animation:admSpin .85s linear infinite}
+.admMgrEmpty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:25px 14px;color:#8a8681}
+.admMgrEmpty[hidden]{display:none!important}
+.admMgrEmpty svg{width:29px;height:29px;color:#c7c1ba}
+.admMgrEmpty b{font-size:13px;color:#4b4641}
+.admMgrEmpty small{font-size:11px;line-height:1.5;max-width:32em}
+.admMgrFilter{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid #e7e1da;border-radius:13px;background:#fcfbfa;margin-bottom:10px;min-width:0}
+.admMgrFilter:focus-within{border-color:#e86216;box-shadow:0 0 0 3px #e8621618;background:#fff}
+.admMgrFilterIc svg{width:15px;height:15px;color:#9a968f}
+.admMgrFilter input{flex:1;min-width:0;border:none!important;background:transparent!important;padding:5px 2px!important;font-size:12.5px!important;outline:none!important;box-shadow:none!important}
+.admMgrModList{display:flex;flex-direction:column;gap:9px;min-width:0}
+.admMgrModCard{--tone:#9ca3af;--tone-bg:#f3f4f6;--tone-border:#e5e7eb;border:1px solid #ece8e3;border-radius:15px;padding:11px 12px;background:#fff;min-width:0}
+.admMgrModCard[hidden]{display:none!important}
+.admMgrModCard header{display:flex;align-items:center;gap:8px;margin-bottom:9px;min-width:0}
+.admMgrModIcon{width:28px;height:28px;border-radius:9px;background:var(--tone-bg);color:var(--tone);display:grid;place-items:center;flex:none}
+.admMgrModIcon svg{width:15px;height:15px}
+.admMgrModCard header>div{display:flex;flex-direction:column;min-width:0}
+.admMgrModCard header b{font-size:13px;color:#1b1c1f}
+.admMgrModCard header small{font-size:10px;color:#9a968f;font-family:ui-monospace,monospace}
+.admMgrPermItems{display:flex;flex-direction:column;gap:6px;min-width:0}
+.admMgrPermItem{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:11px;border:1px solid #f0ece7;background:#fcfbfa;min-width:0}
+.admMgrPermItem[hidden]{display:none!important}
+.admMgrPermIc{width:24px;height:24px;border-radius:8px;background:#fff;border:1px solid #eee9e3;color:#8a8681;display:grid;place-items:center;flex:none}
+.admMgrPermIc svg{width:13px;height:13px}
+.admMgrPermItem>div{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.admMgrPermItem b{font-size:12px;color:#1b1c1f;font-weight:620;overflow-wrap:anywhere}
+.admMgrPermItem small{font-size:10px;color:#9a968f;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.admMgrPermCheckDot{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;color:#16a34a;background:#ecfdf3;border:1px solid #c8f1d8;border-radius:999px;padding:2px 6px;white-space:nowrap}
+.admMgrPermCheckDot svg{width:10px;height:10px}
+.admMgrForm label em{font-style:normal;color:#e5484d;font-weight:700}
+.admMgrFieldLabel{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:11px 0 6px;font-size:12px;font-weight:680;color:#34302c}
+.admMgrFieldLabel span{font-size:10.5px;font-weight:500;color:#9a968f}
+.admMgrPermGroups{display:flex;flex-direction:column;gap:7px;min-width:0}
+.admMgrPermGroup{--tone:#9ca3af;--tone-bg:#f3f4f6;--tone-border:#e5e7eb;border:1px solid #ece8e3;border-left:3px solid var(--tone);border-radius:12px;padding:0;background:#fff;min-width:0}
+.admMgrPermGroup summary{display:flex;align-items:center;gap:7px;padding:8px 10px;cursor:pointer;list-style:none;min-width:0}
+.admMgrPermGroup summary::-webkit-details-marker{display:none}
+.admMgrPermGroupIc{width:24px;height:24px;border-radius:8px;background:var(--tone-bg);color:var(--tone);display:grid;place-items:center;flex:none}
+.admMgrPermGroupIc svg{width:13px;height:13px}
+.admMgrPermGroup summary>span:nth-child(2){display:flex;flex-direction:column;min-width:0;flex:1}
+.admMgrPermGroup summary b{font-size:12px;color:#1b1c1f}
+.admMgrPermGroup summary small{font-size:10px;color:#9a968f;font-family:ui-monospace,monospace}
+.admMgrPermChecks{display:grid;grid-template-columns:1fr;gap:5px;padding:0 10px 10px;min-width:0}
+.admMgrPermCheck{align-items:flex-start!important;padding:7px 8px!important;border:1px solid #f0ece7;border-radius:10px;background:#fcfbfa;gap:7px!important;min-width:0}
+.admMgrPermCheck input{margin-top:2px;flex:none}
+.admMgrPermCheck>span{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;white-space:normal}
+.admMgrPermCheck b{font-size:11.5px;color:#34302c;font-weight:620;overflow-wrap:anywhere}
+.admMgrPermCheck small{font-size:10px;color:#9a968f;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.admMgrNotice{--tone:#7c3aed;--tone-bg:#f5f0ff;--tone-border:#e4d8ff;display:flex;align-items:flex-start;gap:8px;padding:10px;border-radius:12px;border:1px solid var(--tone-border);background:var(--tone-bg);margin:8px 0;min-width:0}
+.admMgrNotice>svg{width:17px;height:17px;color:var(--tone);flex:none;margin-top:1px}
+.admMgrNotice>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.admMgrNotice b{font-size:12px;color:#1b1c1f}
+.admMgrNotice small{font-size:11px;line-height:1.45;color:#5d5750;overflow-wrap:anywhere}
+.admMgrChecks{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:9px 0 6px}
+.admMgrChecks .admCheck.disabled{opacity:.6}
+.admMgrInlineHint{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#8a8681;overflow-wrap:anywhere}
+.admMgrInlineHint svg{width:12px;height:12px;flex:none}
+.admMgrPickInfo{display:flex;flex-wrap:wrap;gap:5px;min-height:0;margin:2px 0 4px}
+.admMgrFormErr{min-height:0}
+.admMgrResult{margin-top:11px;padding:11px;border-radius:14px;border:1px solid var(--tone-border);background:var(--tone-bg);min-width:0}
+.admMgrResultHead{display:flex;align-items:center;gap:8px;min-width:0}
+.admMgrResultIcon{width:29px;height:29px;border-radius:10px;background:#fff;color:var(--tone);display:grid;place-items:center;flex:none}
+.admMgrResultIcon svg{width:16px;height:16px}
+.admMgrResultHead>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.admMgrResultHead b{font-size:12.5px;color:#1b1c1f;overflow-wrap:anywhere}
+.admMgrResultHead small{font-size:11px;line-height:1.45;color:#5d5750;overflow-wrap:anywhere}
+.admMgrResultActions{display:flex;justify-content:flex-end;margin-top:9px}
+.admMgrSummary{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.admMgrResult .admMgrCard{margin-top:9px;border-color:#e9e4de;border-left-color:#16a34a}
+.admMgrUserSec{display:flex;flex-direction:column;gap:2px;margin-top:9px;padding-top:9px;border-top:1px dashed #ece7e1;min-width:0}
+.admMgrUserSecTitle{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#5d5750}
+.admMgrUserSecTitle svg{width:13px;height:13px;color:#7c3aed}
+.admMgrUserSecTitle small{font-size:10.5px;color:#9a968f;font-weight:500}
+.admMgrUserSec .admMgrChips{margin:5px 0 0}
+.admMgrRevokeBox{display:flex;flex-direction:column;gap:9px;margin-top:11px;min-width:0}
+.admMgrRevokeTitle{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#5d5750}
+.admMgrRevokeTitle svg{width:14px;height:14px;color:#7c3aed}
+.admMgrRevokeTitle b{color:#1b1c1f}
+.admMgrRevokeTitle small{font-size:10.5px;color:#9a968f}
+@media(max-width:420px){
+ .admMgrPanel{padding:12px}
+ .admMgrL1Btn{padding:8px 11px;font-size:12px}
+ .admMgrCard{padding:10px 11px}
+ .admMgrPermChecks{grid-template-columns:1fr}
+}
+
+.admAskDanger{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+
+/* ---------- 管理台补充模块（17 个 admin 接口嵌入） ---------- */
+.admExtraForm label em{font-style:normal;color:#e5484d;font-weight:700}
+.admExtraForm .admFormRow{align-items:end}
+.admExtraChips{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.admChip.purple{background:#f3edff;color:#6d28d9;border:1px solid #e0d3ff}
+.admChip.yellow{background:#fff7e6;color:#b45309;border:1px solid #fde3aa}
+.admExtraMono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.2px}
+.admExtraLabel{display:block;font-size:10.5px;color:#9a968f;margin-bottom:4px}
+.admExtraTopGap{margin-top:8px}
+.admExtraSubBox{margin-top:11px;min-width:0}
+.admExtraPre{max-height:280px;overflow:auto;margin:9px 0 0;padding:10px 11px;border-radius:11px;background:#1f1e1c;color:#f5f0e8;font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;min-width:0}
+.admExtraResultBox{min-width:0}
+.admRuleResult .admRuleResultActions+.admExtraPre{margin-top:8px}
+@media(max-width:420px){
+ .admExtraForm .admFormRow{grid-template-columns:1fr}
+ .admExtraPre{max-height:220px}
+}
+

@@ -2,7 +2,8 @@
    只走上游 8080 的 /api/v1/admin/** 接口与当前账号会话（Bearer），不新增端口、不引入本地密钥。
    审核大厅：中文工单卡片 + 红黄绿紫状态 + 双人审批/纪念账号 + SVG + 时间戳。 */
 const ADM_ROLE={ADMIN:'最高管理员',MODERATOR:'内容审核员'}
-const ADM_ICON={概览:'home',审核:'shield',用户:'user',内容:'book',规则:'book',运维:'settings'}
+function admPc(){return typeof matchMedia==='function'&&matchMedia('(min-width:1024px)').matches}
+const ADM_ICON={概览:'home',审核:'shield',用户:'user',EHR:'userCheck',管理:'userCheck',内容:'book',规则:'book',运维:'settings'}
 Object.assign(symbols,{
  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -33,7 +34,16 @@ Object.assign(symbols,{
  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
  barcode:'<path d="M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M21 5v14"/>',
  userCheck:'<circle cx="9" cy="8" r="4"/><path d="M2.5 20.5c1.3-3.7 3.7-5.4 6.5-5.4s5.2 1.7 6.5 5.4M16 11l2 2 4-4"/>',
- clipboard:'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/>'
+ clipboard:'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>',
+ moon:'<path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7Z"/>',
+ monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ palette:'<path d="M12 3a9 9 0 1 0 0 18h1.4a2 2 0 0 0 1.3-3.5 1.8 1.8 0 0 1 1.2-3.2H17a4 4 0 0 0 4-4A8.9 8.9 0 0 0 12 3Z"/><circle cx="7.8" cy="10" r="1"/><circle cx="10.5" cy="7.2" r="1"/><circle cx="14.2" cy="7.4" r="1"/>',
+ edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z"/>',
+ message:'<path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
+ camera:'<path d="M4 8h3l1.5-2h7L17 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.2"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ zoom:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/>'
 })
 const ADM_GROUPS=[
 {t:'概览',ic:'home',items:[
@@ -65,12 +75,67 @@ const ADM_GROUPS=[
 {k:'sms',t:'短信通道',ic:'sms',d:'查看短信通道',p:'admin/sms/providers',m:'get'},
 {k:'setSms',t:'切换短信通道',ic:'sms',d:'切换生效短信通道',p:'admin/sms/active',m:'put'},
 {k:'webhooks',t:'Webhook 列表',ic:'webhook',d:'查看 Webhook',p:'admin/webhooks',m:'get'},
-{k:'addHook',t:'新建 Webhook',ic:'webhook',d:'创建 Webhook',p:'admin/webhooks',m:'post'}]}
+{k:'addHook',t:'新建 Webhook',ic:'webhook',d:'创建 Webhook',p:'admin/webhooks',m:'post'}]},
+{t:'EHR',ic:'userCheck',items:[]}
 ]
-const admState={role:'',me:null,groups:[],g:0,cur:null,hallModule:'todo',hallSub:'all',hallItems:[],hallLoaded:false,hallLoading:false,acts:{},helpOpen:false,perms:null,permsLoaded:false,userTab:'trace',userQuery:'',userResults:null,userSelected:null,userSelectedRaw:null,userIndex:null,userIndexLoading:false,userAuditLogs:[],userAuditVerify:null,userAuditLoading:false,userSearchTimer:0,userTabTick:0,opsModule:'dead',opsSub:'dead',opsData:null,opsRaw:null}
+const admState={role:'',me:null,groups:[],g:0,openGroups:null,cur:null,deepKey:'',pendingSide:'',hallModule:'todo',hallSub:'all',hallItems:[],hallLoaded:false,hallLoading:false,acts:{},helpOpen:false,perms:null,permsLoaded:false,userTab:'trace',userQuery:'',userResults:null,userSelected:null,userSelectedRaw:null,userIndex:null,userIndexLoading:false,userAuditLogs:[],userAuditVerify:null,userAuditLoading:false,userSearchTimer:0,userTabTick:0,opsModule:'dead',opsSub:'dead',opsData:null,opsRaw:null,tabs:null,activeTab:'home',home:true,themeOpen:false,profileOpen:false,homeLoaded:false}
 let admRole=sessionStorage.getItem('admRole')||'',admKey='',admJump=0
+function admThemePrefs(){const t=admThemeGet();return {mode:t.mode,primary:t.accent,compact:!!t.compact,tabs:t.tabs!==false}}
+/* ---------- 浏览器式多标签页 ---------- */
+function admTabsInit(){
+ if(Array.isArray(admState.tabs)&&admState.tabs.length)return
+ let saved=[];try{saved=JSON.parse(sessionStorage.getItem('admTabs')||'[]')||[]}catch(e){}
+ const home={id:'home',title:'首页',icon:'home',fixed:true,g:0,target:'home'}
+ admState.tabs=[home,...(Array.isArray(saved)?saved.filter(x=>x&&x.id&&x.id!=='home'&&x.target).map(x=>({...x,fixed:false})):[])]
+ admState.activeTab='home';admState.home=true;admState.g=0
+}
+function admTabsStore(){try{sessionStorage.setItem('admTabs',JSON.stringify((admState.tabs||[]).filter(t=>!t.fixed)))}catch(e){}}
+function admTabCur(){return (admState.tabs||[]).find(t=>t.id===admState.activeTab)||(admState.tabs||[])[0]}
+function admTabSnap(){return {hallModule:admState.hallModule,hallSub:admState.hallSub,userTab:admState.userTab,userQuery:admState.userQuery,ruleSec:admState.ruleSec,opsModule:admState.opsModule,opsSub:admState.opsSub,mgrSec:admState.mgrSec,cur:admState.cur?{...admState.cur}:null}}
+function admTabSave(){const t=admTabCur();if(t&&!t.fixed){t.snap=admTabSnap();admTabsStore()}}
+function admTabGo(tab){
+ if(!tab)return
+ admState.activeTab=tab.id
+ if(tab.id==='home'){admState.home=true;admState.g=0;admState.cur=null;return admConsole()}
+ admState.home=false;admState.g=tab.g;admSideOpen(tab.g,true)
+ if(tab.snap)Object.assign(admState,tab.snap)
+ admConsole()
+ if(tab.fresh){tab.fresh=false;admTabsStore();setTimeout(()=>{if(admState.activeTab!==tab.id)return;admSideRun(tab.target);admTabSave();admPaintChrome()},30)}
+ else setTimeout(()=>{if(admState.activeTab===tab.id)admDock()},20)
+}
+function admOpenTab(gi,target,title,ic){
+ admTabsInit()
+ if(!target||target==='home'||target==='ov-overview'){const h=admState.tabs.find(t=>t.id==='home');admTabSave();return admTabGo(h)}
+ admTabSave()
+ let tab=admState.tabs.find(t=>t.target===target)
+ if(!tab){
+  const g=admState.groups[gi]
+  tab={id:target,title:title||target,g:gi,target,icon:ic||g?.ic||'grid',fresh:true}
+  admState.tabs.push(tab);admTabsStore()
+ }
+ admTabGo(tab)
+}
+function admCloseTab(id){
+ admTabsInit();if(id==='home')return
+ const arr=admState.tabs,idx=arr.findIndex(t=>t.id===id);if(idx<0)return
+ const was=admState.activeTab===id;arr.splice(idx,1);admTabsStore()
+ if(was){const next=arr[Math.min(idx,arr.length-1)]||arr[0];admTabGo(next)}else admTabBarRefresh()
+}
+function admTabStripHTML(){
+ const arr=admState.tabs||[],mode=document.documentElement.dataset.admTheme==='dark'
+ return '<div class="admTabStrip" id="admTabStrip">'
+  +'<div class="admTabScroll">'+arr.map(t=>'<div class="admTabItem'+(t.id===admState.activeTab?' on':'')+'" data-tab-id="'+esc(t.id)+'"><button type="button" class="admTabBtn" data-go="xadm:tab" data-tab-open="'+esc(t.id)+'">'+icon(t.icon||'grid')+'<span>'+esc(t.title)+'</span></button>'+(!t.fixed?'<button type="button" class="admTabX" data-go="xadm:closetab" data-tab-close="'+esc(t.id)+'" aria-label="关闭 '+esc(t.title)+'">'+icon('xSmall')+'</button>':'')+'</div>').join('')+'</div>'
+  +'<div class="admTabTools"><button type="button" class="admTabTool" data-go="xadm:reloadtab" title="刷新当前页" aria-label="刷新当前页">'+icon('refreshCw')+'</button></div></div>'
+}
+function admTabBarRefresh(){const el=$('#admTabStrip');if(el)el.outerHTML=admTabStripHTML();admPaintChrome();document.documentElement.dataset.admNoTabs=(admThemeGet().tabs===false)?'1':'0'}
+function admPaintChrome(){
+ const dark=document.documentElement.dataset.admTheme==='dark'
+ document.querySelectorAll('.admThemeBtn').forEach(b=>{b.innerHTML=icon(dark?'moon':'sun');b.title=dark?'切换为浅色主题':'切换为深色主题';b.dataset.dark=dark?'1':'0'})
+ if(typeof admTopAvatarHydrate==='function')admTopAvatarHydrate()
+}
+function admRefreshThemePanel(){if(typeof admThemeRender==='function')admThemeRender()}
 const admUserCache=new Map(),admMediaCache=new Map(),admTargetCache=new Map()
-function admGreet(){const h=new Date().getHours();return h<5?'晚安':h<11?'早上好':h<13?'中午好':h<18?'下午好':'晚上好'}
+function admGreet(){const h=new Date().getHours();return h<5?'晚安':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好'}
 function admSync(){
  const key=user?String(user.accessToken||'').slice(-16):''
  if(key===admKey)return
@@ -123,10 +188,10 @@ async function admVerify(){
    const name=p.nickname||p.username||'管理员'
    $('#admName').textContent='身份验证成功'
    $('#admWho').textContent=admGreet()+'，'+name
-   $('#admBadge').textContent=ADM_ROLE[role]
+   $('#admBadge').textContent=admRoleName(role)
    $('#admBadge').dataset.role=role
    const perms=role==='ADMIN'
-    ?['审核大厅 · 举报/任务/申诉/双人审批/纪念账号','用户治理 · 处罚/封禁申请/审计日志','规则中心 · 公告/规范/敏感词/动态配置/版块','运维中心 · 邮件/短信/Webhook']
+    ?['审核大厅 · 举报/任务/申诉/双人审批/纪念账号','用户治理 · 处罚/封禁申请/审计日志','EHR · 人员与权限（角色/权限/账号授权）','规则 · 公告/规范/敏感词/动态配置/版块','运维中心 · 邮件/短信/Webhook']
     :['审核大厅 · 举报/任务/申诉/双人审批','纪念账号审批（只读/按权限）','审核留痕与时间戳查看']
    $('#admPerms').innerHTML=perms.map(x=>'<li>'+icon('check')+'<span>'+esc(x)+'</span></li>').join('')
    $('#admFoot').textContent='验证通过，正在进入管理台…'
@@ -143,23 +208,279 @@ async function admVerify(){
   }
  }catch(e){$('#content').innerHTML=admDenied('核验失败',e.status===401?'登录状态已过期，请重新登录。':e.message,btn('a0','重新登录','primary'))}
 }
+function admSideSubs(x){
+ const n=x.t
+ if(n==='概览')return [{t:'工作台首页',go:'home'}]
+ if(n==='审核')return admHallModules().map(m=>({t:m.t,go:'hk-'+m.key,count:m.key}))
+ if(n==='用户')return ADM_USER_TABS.filter(t=>{try{return admUserTabAllowed(t.k)}catch(e){return true}}).map(t=>({t:t.t,go:'ut-'+t.k}))
+ if(n==='规则')return ADM_RULES.map(m=>({t:m.t,go:'rule-sec-'+m.key}))
+ if(n==='运维')return ADM_OPS_MODULES.map(m=>({t:m.t,go:'ops-hk-'+m.key}))
+ if(n==='EHR'||n==='管理')return ADM_MGR_SECTIONS.map(m=>({t:m.t,go:'mgr-sec-'+m.key}))
+ return []
+}
+function admSideActive(x){
+ const n=x.t
+ if(n==='概览')return 'home'
+ if(n==='审核')return 'hk-'+admState.hallModule
+ if(n==='用户')return 'ut-'+admState.userTab
+ if(n==='规则'){try{const c=admRuleResolve();if(c&&c.mod)return 'rule-sec-'+c.mod.key}catch(e){}return 'rule-sec-'+(admState.ruleSec||'policy')}
+ if(n==='运维')return 'ops-hk-'+admState.opsModule
+ if(n==='EHR'||n==='管理')return 'mgr-sec-'+(admState.mgrSec||'roles')
+ return ''
+}
+function admSideRun(t){
+ const b=document.querySelector('#content [data-go="xadm:'+t+'"]')
+ if(b){b.click();setTimeout(()=>admDock(),20);return false}
+ return false
+}
+function admSideIsOpen(i){return Array.isArray(admState.openGroups)&&admState.openGroups.includes(i)}
+function admSideOpen(i,on){
+ if(!Array.isArray(admState.openGroups))admState.openGroups=[]
+ const k=admState.openGroups.indexOf(i)
+ if(on&&k<0)admState.openGroups.push(i)
+ if(!on&&k>=0)admState.openGroups.splice(k,1)
+}
 function admDock(){
  const dock=$('nav');if(!dock)return
  dock.hidden=false;dock.classList.add('admNav')
- dock.innerHTML='<i></i>'+admState.groups.map((x,i)=>btn('xadm:grp'+i,icon(x.ic||ADM_ICON[x.t]||'grid')+esc(x.t))).join('')
+ if(!admPc()){
+  dock.innerHTML='<i></i>'+admState.groups.map((x,i)=>btn('xadm:grp'+i,icon(x.ic||ADM_ICON[x.t]||'grid')+esc(x.t))).join('')
+  dock.style.setProperty('--index',admState.g)
+  dock.style.setProperty('--n',admState.groups.length||5)
+  dock.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===admState.g);b.setAttribute('aria-current',i===admState.g?'page':'false')})
+  return
+ }
+ const me=admState.me||{},role=ADM_ROLE[admState.role]||admState.role||''
+ if(!Array.isArray(admState.openGroups))admState.openGroups=[admState.g]
+ dock.innerHTML='<div class="admSideHead"><span class="admSideLogo">'+(typeof brand!=='undefined'?brand.replace(/starGrad/g,'starGradAdm'):icon('sparkles'))+'</span><div><b>星绒社区</b><small>ADMIN CONSOLE</small></div></div>'
+   +admState.groups.map((x,i)=>{
+   const subs=admSideSubs(x),active=i===admState.g?admSideActive(x):'',open=admSideIsOpen(i)
+   return '<div class="admNavGroup'+(i===admState.g?' current':'')+(open?' open':'')+'" data-adm-group="'+i+'">'
+    +'<button type="button" class="admNavL1'+(i===admState.g?' on':'')+'" data-go="xadm:grp'+i+'" aria-expanded="'+(open?'true':'false')+'">'+icon(x.ic||ADM_ICON[x.t]||'grid')+'<span>'+esc(x.t)+'</span>'+(subs.length?icon('chevronDown'):'').replace('<svg','<svg class="admNavChev"')+'</button>'
+    +(subs.length?'<div class="admNavSub"'+(!open?' hidden':'')+'>'+subs.map(s=>'<button type="button" class="admNavSubBtn'+(s.go===active?' on':'')+'" data-go="xadm:side" data-side-target="'+esc(s.go)+'"><span>'+esc(s.t)+'</span>'+(s.count?'<b class="admTabCount admSideCount" data-adm-count="'+esc(s.count)+'"></b>':'')+'</button>').join('')+'</div>':'')
+    +'</div>'
+  }).join('')
+  +'<div class="admSideFoot"><div><b>'+esc(me.nickname||me.username||'管理员')+'</b><small>'+esc(role)+'</small></div><button type="button" class="admSideLogout" data-go="logout" aria-label="退出登录" title="退出登录">'+icon('logout')+'</button></div>'
  dock.style.setProperty('--index',admState.g)
- dock.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===admState.g);b.setAttribute('aria-current',i===admState.g?'page':'false')})
+ dock.style.setProperty('--n',admState.groups.length||5)
+ if(admState.hallLoaded&&typeof admHallModules==='function'&&typeof admHallModuleRows==='function'){
+  const me=admState.me||{},mods=admHallModules()
+  dock.querySelectorAll('[data-adm-count]').forEach(el=>{
+   const k=el.dataset.admCount,m=mods.find(x=>x.key===k)
+   if(!m){el.textContent='';el.hidden=true;return}
+   const n=admHallModuleRows(m,me).filter(x=>x.st.tone==='red').length
+   el.textContent=n?String(n):'';el.hidden=!n
+  })
+ }
+}
+function admRoleName(role){if(role==='ADMIN'&&admPc())return '超级管理员';return ADM_ROLE[role]||role||'管理员'}
+function admWeekStart(){const d=new Date(),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);d.setHours(0,0,0,0);return d.getTime()}
+function admArr(d){
+ if(Array.isArray(d))return d
+ if(d&&typeof d==='object')for(const k of ['items','list','content','records','results'])if(Array.isArray(d[k]))return d[k]
+ return []
+}
+function admDateLabel(){const d=new Date();return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日星期'+['日','一','二','三','四','五','六'][d.getDay()]}
+function admCountAt(arr,fields,since){if(!Array.isArray(arr))return null;let n=0;for(const x of arr){if(!x)continue;for(const f of fields){if(!x[f])continue;const t=new Date(x[f]).getTime();if(!isNaN(t)&&t>=since){n++;break}}}return n}
+function admPendingStatus(s){return !['APPROVED','REJECTED','RESOLVED','CLOSED','CANCELLED','EXPIRED','DONE','COMPLETED'].includes(String(s||'').toUpperCase())}
+function admDeepHref(group,side){return '/admin?g='+encodeURIComponent(group)+(side?'&to='+encodeURIComponent(side):'')}
+function admApplyDeepLink(){
+ if(!location.search||admState.deepKey===location.search)return
+ admState.deepKey=location.search
+ const p=new URLSearchParams(location.search),m=p.get('m')||p.get('module')
+ const map={
+  todo:['审核','todo','all'],reports:['审核','todo','report-open'],tasks:['审核','review','task-claim'],
+  appeals:['审核','appeal','pending'],approvals:['审核','review','approval-mine'],memorials:['审核','memorial','mine'],
+  audit:['审核','review','history-four'],users:['用户',null,null],rules:['规则',null,null],ops:['运维',null,null]
+ }
+ const hit=m&&map[m]
+ if(hit){
+  const gi=admState.groups.findIndex(x=>x.t===hit[0]);if(gi<0)return
+  admState.g=gi;admState.openGroups=[gi];admState.cur=null
+  if(hit[1]){admState.hallModule=hit[1];admState.hallSub=hit[2]||'all';admState.hallLoaded=false}
+  if(m==='users')admState.pendingSide='ut-trace'
+  if(m==='rules')admState.pendingSide='rule-sec-policy'
+  if(m==='ops')admState.pendingSide='ops-hk-dead'
+  return
+ }
+ const grp=p.get('g'),to=p.get('to'),gi=grp?admState.groups.findIndex(x=>x.t===grp):-1
+ if(gi>=0){
+  admState.g=gi;admState.openGroups=[gi];admState.cur=null
+  if(to){admState.pendingSide=to;if(to.startsWith('hk-')){admState.hallModule=to.slice(3);admState.hallLoaded=false}}
+  if(p.get('hs')){admState.hallSub=p.get('hs');admState.hallLoaded=false}
+ }
 }
 function admStatsHTML(v){
  if(!v||typeof v!=='object')return ''
  const cards=[['活跃用户',v.totalActiveUsers,'user','gray'],['24 小时新增',v.newUsersLast24h,'plus','green'],['已发布作品',v.totalPublishedArtworks,'image','gray'],['24 小时新作',v.newArtworksLast24h,'sparkles','green'],['待审核任务',v.pendingModerationTasks,'ticket','red'],['未处理举报',v.openReports,'flag','red'],['生效处罚',v.activePenalties,'gavel','purple'],['有效媒体',v.totalActiveMediaCount,'grid','gray']]
  return '<div class="admStats">'+cards.map(([t,n,ic,tone])=>'<div class="admStat '+admToneClass(tone)+'"><span class="admStatIcon">'+icon(ic)+'</span><small>'+esc(t)+'</small><b>'+esc(n??'—')+'</b></div>').join('')+'</div>'
 }
+/* ---------- 管理台主题 / 顶部账号菜单 ---------- */
+const ADM_THEME_KEY='naling_admin_theme'
+const ADM_THEME_PRESETS=[['#f06a15','星绒橙（默认）'],['#1677ff','拂晓蓝'],['#f5222d','薄暮红'],['#fa541c','火山橙'],['#faad14','日暮黄'],['#d4b106','柠檬黄'],['#52c41a','极光绿'],['#13c2c2','明青'],['#2f54eb','极客蓝'],['#722ed1','酱紫'],['#eb2f96','法式洋红']]
+function admThemeGet(){const t={mode:'light',accent:'#f06a15',compact:false,tabs:true};try{const v=JSON.parse(localStorage.getItem(ADM_THEME_KEY)||'{}');if(['light','dark','system'].includes(v.mode))t.mode=v.mode;if(/^#[0-9a-f]{6}$/i.test(v.accent||''))t.accent=v.accent.toLowerCase();t.compact=!!v.compact;t.tabs=v.tabs!==false}catch(e){}return t}
+function admThemeApply(){const t=admThemeGet(),mode=t.mode==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t.mode;const root=document.documentElement;root.dataset.admTheme=mode;root.dataset.admThemeMode=t.mode;root.dataset.admCompact=t.compact?'1':'0';root.dataset.admNoTabs=t.tabs?'0':'1';root.style.setProperty('--adm-accent',t.accent);root.style.setProperty('--adm-primary',t.accent);return {t,mode}}
+function admThemeSet(patch){const t=Object.assign(admThemeGet(),patch);try{localStorage.setItem(ADM_THEME_KEY,JSON.stringify(t))}catch(e){}admThemeApply();admThemeRender();if(typeof admPaintChrome==='function')admPaintChrome();if(typeof admTabBarRefresh==='function'&&$('#admTabStrip'))admTabBarRefresh()}
+function admThemeClose(){const m=$('#admThemeMask');if(m)m.classList.remove('on')}
+function admThemeRender(){
+ const m=$('#admThemeMask');if(!m)return
+ const {t,mode}=admThemeApply(),modes=[['light','浅色','sun'],['dark','深色','moon'],['system','跟随系统','monitor']]
+ m.innerHTML='<div class="admThemeDrawer" role="dialog" aria-label="主题设置" aria-modal="true">'
+ +'<div class="admThemeHead"><b>'+icon('palette')+'主题设置</b><button type="button" class="admThemeClose" data-adm-theme-close aria-label="关闭">'+icon('close')+'</button></div>'
+ +'<div class="admThemeBody">'
+ +'<section><h3>主题模式</h3><div class="admSeg">'+modes.map(([k,v,ic])=>'<button type="button" class="'+(t.mode===k?'on':'')+'" data-adm-mode="'+k+'">'+icon(ic)+'<span>'+v+'</span></button>').join('')+'</div></section>'
+ +'<section><h3>主题色</h3><div class="admSwatches">'+ADM_THEME_PRESETS.map(([hex,name])=>'<button type="button" class="admSwatch'+(t.accent===hex.toLowerCase()?' on':'')+'" style="background:'+hex+'" data-adm-accent="'+hex+'" title="'+esc(name)+'" aria-label="'+esc(name)+'">'+(t.accent===hex.toLowerCase()?icon('check'):'')+'</button>').join('')+'</div>'
+ +'<label class="admCustomColor"><span>自定义颜色</span><input type="color" id="admAccentCustom" value="'+esc(t.accent)+'"><code>'+esc(String(t.accent).toUpperCase())+'</code></label></section>'
+ +'<section><h3>显示</h3><div class="admThemeToggles"><label><span><b>紧凑模式</b><small>缩小控件与间距，同屏显示更多内容</small></span><button type="button" class="admSwitch'+(t.compact?' on':'')+'" data-adm-toggle="compact" aria-pressed="'+(t.compact?'true':'false')+'"><i></i></button></label>'
+ +'<label><span><b>显示标签页</b><small>顶部显示浏览器式多页面标签</small></span><button type="button" class="admSwitch'+(t.tabs?' on':'')+'" data-adm-toggle="tabs" aria-pressed="'+(t.tabs?'true':'false')+'"><i></i></button></label></div></section>'
+ +'<p class="admThemeTip">当前：'+esc(t.mode==='system'?(mode==='dark'?'跟随系统 · 深色':'跟随系统 · 浅色'):(mode==='dark'?'深色':'浅色'))+'。修改立即生效，自动保存在此浏览器。</p>'
+ +'<button type="button" class="admThemeReset" data-adm-theme-reset>恢复默认</button>'
+ +'</div></div>'
+ m.querySelectorAll('[data-adm-mode]').forEach(b=>b.onclick=()=>admThemeSet({mode:b.dataset.admMode}))
+ m.querySelectorAll('[data-adm-accent]').forEach(b=>b.onclick=()=>admThemeSet({accent:b.dataset.admAccent}))
+ m.querySelectorAll('[data-adm-toggle]').forEach(b=>b.onclick=()=>admThemeSet({[b.dataset.admToggle]:!(admThemeGet()[b.dataset.admToggle])}))
+ const ci=$('#admAccentCustom');if(ci)ci.oninput=()=>admThemeSet({accent:ci.value})
+ const rs=m.querySelector('[data-adm-theme-reset]');if(rs)rs.onclick=()=>admThemeSet({mode:'light',accent:'#f06a15',compact:false,tabs:true})
+ const cl=m.querySelector('[data-adm-theme-close]');if(cl)cl.onclick=admThemeClose
+ m.onclick=e=>{if(e.target===m)admThemeClose()}
+}
+function admThemeOpen(){let m=$('#admThemeMask');if(!m){m=document.createElement('div');m.id='admThemeMask';m.className='admThemeMask';document.body.appendChild(m)}m.classList.add('on');admThemeRender();setTimeout(()=>{const b=m.querySelector('.admThemeClose');if(b)b.focus()},30)}
+try{admThemeApply();const mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',()=>{if(admThemeGet().mode==='system')admThemeApply()})}catch(e){}
+function admCloseUserDrop(){const d=$('#admUserDrop');if(d)d.hidden=true;const b=$('#admUserBtn');if(b)b.setAttribute('aria-expanded','false')}
+function admToggleUserDrop(){const d=$('#admUserDrop');if(!d)return;const on=d.hidden;d.hidden=!on;const b=$('#admUserBtn');if(b)b.setAttribute('aria-expanded',on?'true':'false')}
+async function admTopAvatarHydrate(){
+ const me=admState.me||{};if(!me.avatarMediaId)return
+ let src='';try{const u=await admMediaUrl(me.avatarMediaId);src=u&&(u.thumbUrl||u.displayUrl)||''}catch(e){}
+ if(!src)return
+ document.querySelectorAll('.js-admAva').forEach(el=>{if(el.isConnected)el.innerHTML='<img alt="" src="'+esc(src)+'">'})
+}
+function admRefreshTopUser(){
+ const me=admState.me||{},roleLabel=admRoleName(admState.role),nick=me.nickname||me.username||'管理员',initial=Array.from(nick)[0]||'管'
+ const dn=$('#admDropName');if(dn)dn.textContent=nick
+ const ds=$('#admDropSub');if(ds)ds.textContent=roleLabel+(me.username?' · '+me.username:'')
+ const un=$('#admUserName');if(un)un.innerHTML='<b>'+esc(nick)+'</b><small>'+esc(roleLabel)+'</small>'
+ document.querySelectorAll('.admTopAva').forEach(el=>{if(!el.querySelector('img'))el.textContent=initial})
+ const sf=$('.admSideFoot b');if(sf)sf.textContent=nick
+ admTopAvatarHydrate()
+}
+async function admProfileOpen(){
+ admCloseUserDrop()
+ try{const p=await api('users/me');if(p)admState.me=p}catch(e){}
+ const me=admState.me||{},nick=me.nickname||'',initial=(nick||admRoleName(admState.role)||'管').slice(0,1)
+ dlg.classList.remove('admProfileDlg');modal('个人中心','<form id="admProfileForm" class="admProfileForm">'
+ +'<div class="admPfTop"><span class="admPfAva" id="admPfAva">'+esc(initial)+'</span><label class="admPfPick">更换头像<input type="file" name="avatar" accept="image/png,image/jpeg,image/webp"></label></div>'
+ +'<label>显示名称<input name="nickname" maxlength="64" required value="'+esc(nick)+'" placeholder="输入你的名字"></label>'
+ +'<label>登录账号<input value="'+esc(me.username||'')+'" disabled></label>'
+ +'<button class="primary" type="submit">保存修改</button></form>');dlg.classList.add('admProfileDlg')
+ if(me.avatarMediaId)admMediaUrl(me.avatarMediaId).then(u=>{const a=$('#admPfAva'),src=u&&(u.thumbUrl||u.displayUrl);if(a&&src&&a.isConnected&&$('#admProfileForm'))a.innerHTML='<img alt="" src="'+esc(src)+'">'}).catch(()=>{})
+}
+document.addEventListener('change',e=>{
+ const inp=e.target.closest&&e.target.closest('#admProfileForm input[name="avatar"]');if(!inp||!inp.files||!inp.files[0])return
+ const a=$('#admPfAva');if(a){a.innerHTML='<img alt="" src="'+esc(URL.createObjectURL(inp.files[0]))+'">'}
+})
+document.addEventListener('submit',async e=>{
+ const f=e.target.closest&&e.target.closest('#admProfileForm');if(!f)return
+ e.preventDefault();const err=dlg.querySelector('.error'),sb=f.querySelector('button[type="submit"]')
+ try{
+  if(sb)sb.disabled=true;if(err){err.textContent='';err.dataset.tone=''}
+  const nickname=String(f.elements.nickname.value||'').trim();if(!nickname)throw Error('请输入显示名称')
+  const body={nickname},file=f.elements.avatar&&f.elements.avatar.files&&f.elements.avatar.files[0]
+  if(file){const m=await uploadMedia(file),id=m&&(m.id??m.mediaId??(m.media&&m.media.id));if(id==null)throw Error('头像上传失败，请重试');body.avatarMediaId=String(id)}
+  const p=await api('users/me','put',body)
+  admState.me=Object.assign({},admState.me,p||{},body)
+  if(user){user.nickname=nickname;try{sessionStorage.setItem('session',JSON.stringify(user));localStorage.setItem('session',JSON.stringify(user))}catch(ex){}}
+  dlg.close();admRefreshTopUser();notice('个人资料已更新',1)
+ }catch(ex){if(err){err.dataset.tone='';err.textContent=ex.message||'保存失败'}else notice(ex.message||'保存失败')}
+ finally{if(sb)sb.disabled=false}
+})
+function admNotifZh(n){
+ const type=String(n&&n.type||'').toUpperCase(),map={SECURITY_ALERT:'账号安全提醒',SYSTEM:'系统通知',ANNOUNCEMENT:'社区公告',COMMENT:'评论提醒',LIKE:'点赞提醒',FOLLOW:'新关注',MENTION:'提及提醒',MODERATION:'审核结果',APPEAL:'申诉进度',BADGE:'徽章通知',DM:'新私信',MESSAGE:'消息通知'}
+ let p={};try{p=JSON.parse(n&&n.payload||'{}')}catch(e){}
+ const ev=String(p&&p.event||'').toUpperCase(),evMap={REFRESH_TOKEN_REPLAY:'检测到会话凭证异常，请确认是否本人操作',NEW_DEVICE_LOGIN:'检测到新设备登录，请确认是否本人操作',PASSWORD_CHANGED:'账号密码已修改'}
+ return {t:map[type]||'消息通知',d:evMap[ev]||p.title||p.message||(n&&n.content)||''}
+}
+const ADM_HOME_TABS={todo:['审核','hk-todo','待办','grid'],reports:['审核','hk-todo','待办','flag'],tasks:['审核','hk-review','审核管理','ticket'],appeals:['审核','hk-appeal','申诉管理','scale'],approvals:['审核','hk-review','审核管理','eyeCheck'],memorials:['审核','hk-memorial','纪念账号','flower'],users:['用户','ut-trace','用户溯源','user'],rules:['规则','rule-sec-policy','公告与规范','book'],ops:['运维','ops-hk-dead','死信队列','settings']}
+function admTabOpenAttrs(key,fallbackIcon){
+ const c=ADM_HOME_TABS[key];if(!c)return ''
+ const gi=admState.groups.findIndex(x=>x.t===c[0]);if(gi<0)return ''
+ return ' data-go="xadm:tabopen" data-tab-group="'+gi+'" data-tab-target="'+esc(c[1])+'" data-tab-title="'+esc(c[2])+'" data-tab-icon="'+esc(c[3]||fallbackIcon||'grid')+'"'
+}
+function admHomeMini(key,ic,label,val,sub){
+ return '<button type="button" class="admHomeMini"'+admTabOpenAttrs(key,ic)+'><span class="admHomeMiniIcon">'+icon(ic)+'</span><span class="admHomeMiniBody"><small>'+esc(label)+'</small><b>'+esc(val==null?'—':val)+'</b>'+(sub?'<em>'+esc(sub)+'</em>':'')+'</span></button>'
+}
 async function admOverview(){
  const box=$('#admStats');if(!box)return
- try{const v=await api('admin/analytics/overview');if(!box.isConnected)return;box.innerHTML='<div class="admSecTitle"><b>数据概览</b><small>'+icon('clock')+'刚刚更新</small></div>'+admStatsHTML(v)}catch(e){if(box.isConnected)box.innerHTML=''}
+ if(!admPc()){
+  try{const v=await api('admin/analytics/overview');if(!box.isConnected)return;box.innerHTML='<div class="admSecTitle"><b>数据概览</b></div>'+admStatsHTML(v)}catch(e){if(box.isConnected)box.innerHTML=''}
+  return
+ }
+ box.innerHTML='<div class="admHomeState">'+icon('refreshCw')+'正在加载概览…</div>'
+ try{
+  const [ov,rep,task,app,apr,mem,ann,ntf,unread]=await Promise.all([
+   api('admin/analytics/overview'),
+   api('admin/reports').catch(()=>null),api('admin/moderation/tasks').catch(()=>null),api('admin/appeals/content').catch(()=>null),
+   api('admin/approvals/pending').catch(()=>null),api('admin/memorials/requests').catch(()=>null),api('announcements?limit=5').catch(()=>null),
+   api('notifications?limit=5').catch(()=>null),api('notifications/unread-count').catch(()=>null)
+  ])
+  if(!box.isConnected)return
+  const reports=rep?admArr(rep):null,tasks=task?admArr(task):null,appeals=app?admArr(app):null,approvals=apr?admArr(apr):null,memorials=mem?admArr(mem):null
+  const since=admWeekStart()
+  const weekReports=admCountAt(reports,['handledAt'],since),weekTasks=admCountAt(tasks,['reviewedAt'],since),weekAppeals=appeals?admCountAt(appeals.filter(x=>admPendingStatus(x&&x.status)),['reviewedAt','resolvedAt','updatedAt'],since):null
+  const weekTotal=(weekReports==null&&weekTasks==null&&weekAppeals==null)?null:(weekReports||0)+(weekTasks||0)+(weekAppeals||0)
+  const openReports=reports?reports.filter(x=>/OPEN|PENDING/i.test(String(x&&x.status||''))).length:(ov&&typeof ov.openReports==='number'?ov.openReports:null)
+  const pendingTasks=tasks?tasks.filter(x=>/PENDING|CLAIMED|IN_REVIEW/i.test(String(x&&x.status||''))).length:(ov&&typeof ov.pendingModerationTasks==='number'?ov.pendingModerationTasks:null)
+  const pendingAppeals=appeals?appeals.filter(x=>admPendingStatus(x&&x.status)).length:null
+  const pendingApprovals=approvals?approvals.length:null
+  const pendingMemorials=memorials?memorials.filter(x=>/PENDING|WAITING/i.test(String(x&&x.status||'PENDING'))).length:null
+  const roleLabel=admRoleName(admState.role),me=admState.me||{},initial=roleLabel.slice(0,1)
+  const hero='<section class="admHomeHero"><div class="admHomeHeroMain"><span class="admTopAva admHomeAva js-admAva" id="admHeroAva">'+esc(initial)+'</span><div><h2>'+admGreet()+'，'+esc(roleLabel)+'</h2><p>'+esc(admDateLabel())+' · '+esc(me.username||me.nickname||'')+'</p></div></div></section>'
+  const weekly='<div class="admHomeMiniGrid">'
+   +admHomeMini('todo','grid','本周已处理',weekTotal,weekTotal==null?'':'举报、审核、申诉')
+   +admHomeMini('reports','flag','本周已处理举报',weekReports,openReports==null?'':'待处理 '+openReports+' 条')
+   +admHomeMini('tasks','ticket','本周已审核工单',weekTasks,pendingTasks==null?'':'待审核 '+pendingTasks+' 条')
+   +admHomeMini('appeals','scale','本周已复核申诉',weekAppeals,pendingAppeals==null?'':'待复核 '+pendingAppeals+' 条')
+   +'</div>'
+  const todos=[['待处理举报',openReports,'reports','flag'],['待审核工单',pendingTasks,'tasks','ticket'],['待复核申诉',pendingAppeals,'appeals','scale'],['待我审批',pendingApprovals,'approvals','eyeCheck'],['纪念账号申请',pendingMemorials,'memorials','flower']]
+  const todoHTML='<section class="admHomePanel"><div class="admHomePanelHead"><b>待处理事项</b><button type="button" class="admHomeLink"'+admTabOpenAttrs('todo','grid')+'>全部</button></div>'
+   +todos.map(([t,n,m,ic])=>'<button type="button" class="admTodoRow"'+admTabOpenAttrs(m,ic)+'><span class="admTodoIcon">'+icon(ic)+'</span><span class="admTodoName">'+esc(t)+'</span><em'+(n===0?' class="zero"':'')+'>'+esc(n==null?'—':n)+'</em>'+icon('chevronRight')+'</button>').join('')+'</section>'
+  const annList=admArr(ann),noticeHTML='<section class="admHomePanel"><div class="admHomePanelHead"><b>通知公告</b><button type="button" class="admHomeLink"'+admTabOpenAttrs('rules','book')+'>全部</button></div>'
+   +(annList.length?annList.slice(0,4).map(a=>{const title=a.title||a.name||a.subject||'公告';const meta=[a.category,a.publishedAt||a.createdAt].filter(Boolean).map((x,i)=>i===1?admTime(x):x).join(' · ');return '<div class="admNoticeRow"><b>'+esc(title)+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+'</div>'}).join(''):'<div class="admHomeEmpty">暂无公告</div>')+'</section>'
+  const ntfList=admArr(ntf),unreadN=unread&&typeof unread.unreadCount==='number'?unread.unreadCount:null
+  const msgHTML='<section class="admHomePanel"><div class="admHomePanelHead"><b>消息通知'+(unreadN?' <small>'+unreadN+' 条未读</small>':'')+'</b><a href="/messages" target="_blank" rel="noopener">全部</a></div>'
+   +(ntfList.length?ntfList.slice(0,4).map(n=>{const z=admNotifZh(n);return '<a class="admNoticeRow" href="/messages" target="_blank" rel="noopener"><b>'+(n.isRead?'':'<i class="admUnreadDot"></i>')+esc(z.t)+'</b><small>'+esc((z.d?z.d+' · ':'')+admTime(n.createdAt))+'</small></a>'}).join(''):'<div class="admHomeEmpty">暂无消息</div>')+'</section>'
+  const qi=t=>admState.groups.findIndex(x=>x.t===t)
+  const quick=[['审核','shieldCheck','审核待办、工单与申诉','审核','hk-todo'],['用户','user','用户溯源、处罚与审计留痕','用户','ut-trace'],['规则','book','公告、敏感词与系统配置','规则','rule-sec-policy'],['运维','settings','死信、邮件、短信与 Webhook','运维','ops-hk-dead']].filter(x=>qi(x[3])>=0)
+  const shortcutTitle={ 'hk-todo':'待办','ut-trace':'用户溯源','rule-sec-policy':'公告与规范','ops-hk-dead':'死信队列' }
+  const shortcuts=quick.length?'<div class="admSecTitle"><b>快捷入口</b></div><div class="admShortcutGrid">'+quick.map(([t,ic,d,grp,side])=>'<button type="button" class="admShortcutCard" data-go="xadm:tabopen" data-tab-group="'+qi(grp)+'" data-tab-target="'+esc(side)+'" data-tab-title="'+esc(shortcutTitle[side]||t)+'" data-tab-icon="'+ic+'">'+'<span class="admShortcutIcon">'+icon(ic)+'</span><span class="admShortcutTxt"><b>'+esc(t)+'</b><small>'+esc(d)+'</small></span>'+icon('chevronRight')+'</button>').join('')+'</div>':''
+  box.innerHTML=hero+'<div class="admSecTitle"><b>本周处理</b></div>'+weekly+'<div class="admHomeGrid">'+todoHTML+'<div>'+noticeHTML+msgHTML+'</div></div>'+'<div class="admSecTitle"><b>数据概览</b></div>'+admStatsHTML(ov)+shortcuts
+ }catch(e){if(box.isConnected)box.innerHTML='<div class="admHomeState admHomeErr">'+icon('alert')+esc(e.message||'概览加载失败')+btn('xadm:reload','重新加载','link')+'</div>'}
 }
-function admBarHTML(me,role){
+function admBarHTML(me,role,groupName){
+ const roleLabel=admRoleName(role),nick=me.nickname||me.username||'管理员',initial=Array.from(nick)[0]||'管',dark=document.documentElement.dataset.admTheme==='dark'
+ return '<div class="admBar"><div class="admBarL">'+btn('xadm:home',icon('arrowLeft'),'round')+'<div><h1>管理台<span class="admCrumb">/ '+esc(groupName||'')+'</span></h1><small>星绒社区 · 运营管理后台</small></div></div>'
+ +'<div class="admBarR">'+btn('xadm:help',icon('help'),'round'+(admState.helpOpen?' on':''),'颜色说明与双人审批规则')
+ +'<button type="button" class="round admThemeBtn" data-go="xadm:theme" data-dark="'+(dark?'1':'0')+'" aria-label="主题设置" title="主题设置">'+icon(dark?'moon':'sun')+'</button>'
+ +'<div class="admUserMenu"><button type="button" class="admUserBtn" id="admUserBtn" data-go="xadm:meMenu" aria-haspopup="menu" aria-expanded="false"><span class="admTopAva js-admAva" id="admTopAva">'+esc(initial)+'</span><span class="admUserName" id="admUserName"><b>'+esc(nick)+'</b><small>'+esc(roleLabel)+'</small></span>'+icon('chevronDown')+'</button>'
+ +'<div class="admUserDrop" id="admUserDrop" role="menu" hidden>'
+ +'<div class="admDropHead"><span class="admTopAva js-admAva" id="admDropAva">'+esc(initial)+'</span><div><b id="admDropName">'+esc(nick)+'</b><small id="admDropSub">'+esc(roleLabel+(me.username?' · '+me.username:''))+'</small></div></div>'
+ +'<button type="button" role="menuitem" data-go="xadm:profile">'+icon('user')+'<span>个人中心</span></button>'
+ +'<button type="button" role="menuitem" data-go="xadm:profileAvatar">'+icon('camera')+'<span>修改头像</span></button>'
+ +'<button type="button" role="menuitem" data-go="xadm:profileName">'+icon('edit')+'<span>修改名字</span></button>'
+ +'<a role="menuitem" href="/messages" target="_blank" rel="noopener">'+icon('comment')+'<span>我的消息</span></a>'
+ +'<button type="button" role="menuitem" data-go="xadm:theme">'+icon('palette')+'<span>主题设置</span></button>'
+ +'<button type="button" role="menuitem" class="danger" data-go="logout">'+icon('logout')+'<span>退出登录</span></button>'
+ +'</div></div></div></div>'
+ +'<div class="admHelp'+(admState.helpOpen?' on':'')+'" id="admHelp">'
+ +'<b>颜色与双人审批说明</b>'
+ +'<span><i class="dot red"></i>红色：待审核 / 需要现在处理</span>'
+ +'<span><i class="dot yellow"></i>黄色：等待另一位管理员（不能自审）</span>'
+ +'<span><i class="dot green"></i>绿色：已通过 / 已生效</span>'
+ +'<span><i class="dot purple"></i>紫色：已驳回 / 已拒绝</span>'
+ +'<span><i class="dot gray"></i>灰色：已过期 / 已撤回 / 已解除</span>'
+ +'<small>双人审批：发起人不能审批自己提交的申请，必须由另一位管理员处理；审核记录会保留后端审计日志时间戳。</small>'
+ +'</div>'
+}
+function admMobileBarHTML(me,role){
  return '<div class="admBar"><div class="admBarL">'+btn('xadm:home',icon('arrowLeft'),'round')+'<div><h1>管理台</h1><small>'+esc(me.nickname||me.username||'')+' · '+esc(ADM_ROLE[role]||role)+'</small></div></div>'
  +'<div class="admBarR">'+btn('xadm:help',icon('help'),'round'+(admState.helpOpen?' on':''),'颜色说明与双人审批规则')+btn('meMenu',icon('settings'),'round')+'</div></div>'
  +'<div class="admHelp'+(admState.helpOpen?' on':'')+'" id="admHelp">'
@@ -172,29 +493,74 @@ function admBarHTML(me,role){
  +'<small>双人审批：发起人不能审批自己提交的申请，必须由另一位管理员处理；审核记录会保留后端审计日志时间戳。</small>'
  +'</div>'
 }
-function admConsole(){
+function admConsoleMobile(){
  clearTimeout(admJump)
+ if(!admState.role){adminPage();return}
  const role=admState.role,me=admState.me||{}
  admState.groups=ADM_GROUPS.filter(g=>(g.roles||(g.t==='审核'?['ADMIN','MODERATOR']:['ADMIN'])).includes(role))
+ admApplyDeepLink()
  if(admState.g>=admState.groups.length)admState.g=0
  const g=admState.groups[admState.g]
+ admState.home=g.t==='概览'
  document.body.classList.add('admRoute')
  $('#content').className='subPage admPage admConsole'
  let body=''
  if(g.t==='概览')body='<div id="admStats"></div>'
  else if(g.t==='审核')body=admHallShellHTML()
  else if(g.t==='用户')body=admUserShellHTML()
+ else if(g.t==='EHR'||g.t==='管理')body=admMgrShellHTML()
  else if(g.t==='规则')body=admRuleShellHTML()
  else if(g.t==='运维')body=admOpsShellHTML()
  else body='<div class="admSecTitle"><b>'+esc(g.t)+'</b><small>'+g.items.length+' 项功能</small></div><div class="admGrid">'+g.items.map((it,i)=>btn('xadm:item'+i,icon(it.ic||'grid')+'<span><b>'+esc(it.t)+'</b><small>'+esc(it.d||(it.m==='get'?'查看列表':'提交操作'))+'</small></span>','admItem')).join('')+'</div><div id="admResult" class="admResult" role="region" aria-live="polite"></div>'
- $('#content').innerHTML=admBarHTML(me,role)+body
+ $('#content').innerHTML=admMobileBarHTML(me,role)+body
  admDock();window.scrollTo(0,0)
  if(g.t==='概览')admOverview()
  if(g.t==='审核')admHallLoad()
  if(g.t==='用户')admUserInit()
+ if(g.t==='EHR'||g.t==='管理')admMgrInit()
  if(g.t==='规则')admRuleInit()
  if(g.t==='运维')admOpsInit()
- if(admState.cur&&admState.cur.g===admState.g&&g.t!=='审核'&&g.t!=='用户'&&g.t!=='规则'&&g.t!=='运维')admRun(admState.cur.p,admState.cur.t)
+ if(admState.pendingSide){
+  const side=admState.pendingSide;admState.pendingSide=''
+  if(g.t!=='审核')setTimeout(()=>{if(location.pathname==='/admin'){admSideRun(side);admDock()}},80)
+ }
+ if(admState.cur&&admState.cur.g===admState.g&&g.t!=='审核'&&g.t!=='用户'&&g.t!=='EHR'&&g.t!=='管理'&&g.t!=='规则'&&g.t!=='运维')admRun(admState.cur.p,admState.cur.t)
+}
+function admConsole(){
+ if(!admPc())return admConsoleMobile()
+ clearTimeout(admJump)
+ const role=admState.role,me=admState.me||{}
+ admTabsInit()
+ admState.groups=ADM_GROUPS.filter(g=>(g.roles||(g.t==='审核'?['ADMIN','MODERATOR']:['ADMIN'])).includes(role))
+ admApplyDeepLink()
+ if(admState.activeTab==='home'&&admState.g===0)admState.home=true
+ else if(admState.activeTab==='home')admState.home=false
+ if(admState.g>=admState.groups.length)admState.g=0
+ const g=admState.groups[admState.g]
+ admState.home=g.t==='概览'
+ document.body.classList.add('admRoute')
+ $('#content').className='subPage admPage admConsole'
+ let body=''
+ if(g.t==='概览')body='<div id="admStats"></div>'
+ else if(g.t==='审核')body=admHallShellHTML()
+ else if(g.t==='用户')body=admUserShellHTML()
+ else if(g.t==='EHR'||g.t==='管理')body=admMgrShellHTML()
+ else if(g.t==='规则')body=admRuleShellHTML()
+ else if(g.t==='运维')body=admOpsShellHTML()
+ else body='<div class="admSecTitle"><b>'+esc(g.t)+'</b><small>'+g.items.length+' 项功能</small></div><div class="admGrid">'+g.items.map((it,i)=>btn('xadm:item'+i,icon(it.ic||'grid')+'<span><b>'+esc(it.t)+'</b><small>'+esc(it.d||(it.m==='get'?'查看列表':'提交操作'))+'</small></span>','admItem')).join('')+'</div><div id="admResult" class="admResult" role="region" aria-live="polite"></div>'
+ $('#content').innerHTML=admTabStripHTML()+admBarHTML(me,role,g.t)+body
+ admDock();admTopAvatarHydrate();admPaintChrome();window.scrollTo(0,0)
+ if(g.t==='概览')admOverview()
+ if(g.t==='审核')admHallLoad()
+ if(g.t==='用户')admUserInit()
+ if(g.t==='EHR'||g.t==='管理')admMgrInit()
+ if(g.t==='规则')admRuleInit()
+ if(g.t==='运维')admOpsInit()
+ if(admState.pendingSide){
+  const side=admState.pendingSide;admState.pendingSide=''
+  if(g.t!=='审核')setTimeout(()=>{if(location.pathname==='/admin'){admSideRun(side);admDock()}},80)
+ }
+ if(admState.cur&&admState.cur.g===admState.g&&g.t!=='审核'&&g.t!=='用户'&&g.t!=='EHR'&&g.t!=='管理'&&g.t!=='规则'&&g.t!=='运维')admRun(admState.cur.p,admState.cur.t)
 }
 /* ---------- 审核大厅 ---------- */
 const ADM_HALL_MODULES=[
@@ -227,7 +593,7 @@ function admHallShellHTML(){
  return '<div class="admHall">'
  +'<div class="admSticky" id="admSticky">'
  +'<div class="admTabsBar"><div class="admTabs" id="admHallTabs">'+mods.map(m=>btn('xadm:hk-'+m.key,icon(m.ic)+'<span>'+esc(m.t)+'</span><b class="admTabCount" data-adm-count="'+m.key+'"></b>','admTab')).join('')+'</div>'+btn('xadm:reloadHall',icon('refreshCw'),'round admRefresh','刷新')+'</div>'
- +'<div class="admFilters" id="admHallSubs"></div>'
+ +'<div class="admFiltersWrap" id="admHallSubsWrap" data-adm-more><div class="admFilters" id="admHallSubs"></div><button type="button" class="admFoldBtn admFiltersMore" data-adm-more-btn hidden>展开</button></div>'
  +'</div>'
  +'<div id="admHallStats" class="admHallStats"></div>'
  +'<div id="admHallList" class="admHallList"><div class="empty">'+icon('refreshCw')+'正在加载审核工单…</div></div>'
@@ -241,6 +607,7 @@ function admHallSyncChrome(){
  const subList=admSubsFor(mod)
  if(subList.length&&!subList.some(s=>s[0]===admState.hallSub))admState.hallSub=subList[0][0]
  if(subs)subs.innerHTML=subList.map(([k,t])=>btn('xadm:hf-'+k,esc(t),'admFilter'+(k===admState.hallSub?' on':''))).join('')
+ if(subs)admBindMore(subs.parentElement)
 }
 function admSetHallFilter(){admHallSyncChrome()}
 function admReasonZh(x){
@@ -601,6 +968,43 @@ function admBindFolds(root){
   requestAnimationFrame(()=>measure(false))
  })
 }
+const admMoreRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(entries=>{for(const en of entries){const fn=en.target.__admMoreMeasure;if(fn)fn()}}):null
+function admBindMore(root){
+ if(!root)return
+ const list=root.matches&&root.matches('[data-adm-more]')?[root]:Array.from(root.querySelectorAll('[data-adm-more]'))
+ list.forEach(el=>{
+  const bar=el.querySelector('.admFilters'),btn=el.querySelector('[data-adm-more-btn]');if(!bar||!btn)return
+  if(el.dataset.admMoreBound==='1'){if(el.__admMoreMeasure)el.__admMoreMeasure();return}
+  el.dataset.admMoreBound='1'
+  let expanded=false,lastW=0
+  const measure=fromResize=>{
+   const w=el.clientWidth
+   if(fromResize&&Math.abs(w-lastW)>1&&expanded){expanded=false;el.classList.remove('is-open');bar.classList.remove('is-open')}
+   lastW=w
+   el.classList.remove('is-collapsed');bar.classList.remove('is-open');bar.style.maxHeight=''
+   if(expanded){el.classList.add('is-open');bar.classList.add('is-open');bar.style.maxHeight='none';btn.hidden=false;btn.textContent='收起';return}
+   const first=bar.firstElementChild
+   const ch=first?first.getBoundingClientRect().height:32
+   const cs=getComputedStyle(bar)
+   const gap=parseFloat(cs.rowGap)||6
+   const pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0)
+   const maxH=ch*2+gap+pad+1
+   if(bar.scrollHeight>maxH+2){el.classList.add('is-collapsed');bar.style.maxHeight=maxH+'px';btn.hidden=false;btn.textContent='展开'}
+   else btn.hidden=true
+  }
+  btn.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation()
+   expanded=!expanded
+   el.classList.toggle('is-open',expanded)
+   bar.classList.toggle('is-open',expanded)
+   if(expanded){el.classList.remove('is-collapsed');bar.style.maxHeight='none';btn.hidden=false;btn.textContent='收起'}
+   else{measure(false)}
+  })
+  el.__admMoreMeasure=()=>measure(true)
+  if(admMoreRO)admMoreRO.observe(el)
+  requestAnimationFrame(()=>measure(false))
+ })
+}
 function admActionZh(a){ const map={FOUR_EYES_SUBMITTED:'发起双人审批',FOUR_EYES_APPROVED:'双人审批通过',FOUR_EYES_REJECTED:'双人审批驳回',FOUR_EYES_SUBMIT:'发起双人审批',MEMORIAL_APPROVED:'纪念账号通过',MEMORIAL_REJECTED:'纪念账号驳回',MEMORIAL_SUBMITTED:'提交纪念账号申请',LOGIN_PASSWORD:'密码登录',LOGIN_OTP:'验证码登录',PENALTY_CREATE:'下达处罚',PENALTY_LIFT:'解除处罚',REPORT_HANDLE:'处理举报',MODERATION_APPROVE:'审核通过',MODERATION_REJECT:'审核驳回'}
  return map[String(a||'').toUpperCase()]||String(a||'审计记录')
 }
@@ -680,7 +1084,7 @@ function admOpsShellHTML(){
  return '<div class="admOps">'
  +'<div class="admSticky" id="admOpsSticky">'
  +'<div class="admTabsBar"><div class="admTabs" id="admOpsTabs">'+ADM_OPS_MODULES.map(m=>btn('xadm:ops-hk-'+m.key,icon(m.ic)+'<span>'+esc(m.t)+'</span>','admTab'+(m.key===mod.key?' on':''))).join('')+'</div>'+btn('xadm:opsReload',icon('refreshCw'),'round admRefresh','刷新')+'</div>'
- +'<div class="admFilters" id="admOpsSubs">'+mod.subs.map(s=>btn('xadm:ops-hs-'+s.key,esc(s.t),'admFilter'+(s.key===sub.key?' on':''))).join('')+'</div>'
+ +'<div class="admFiltersWrap" data-adm-more><div class="admFilters" id="admOpsSubs">'+mod.subs.map(s=>btn('xadm:ops-hs-'+s.key,esc(s.t),'admFilter'+(s.key===sub.key?' on':''))).join('')+'</div><button type="button" class="admFoldBtn admFiltersMore" data-adm-more-btn hidden>展开</button></div>'
  +'</div>'
  +'<div id="admOpsResult" class="admOpsBody" role="region" aria-live="polite"></div>'
  +'</div>'
@@ -688,7 +1092,7 @@ function admOpsShellHTML(){
 function admOpsSyncChrome(){
  const mod=admOpsMod(),sub=admOpsSub()
  const tabs=$('#admOpsTabs');if(tabs)tabs.innerHTML=ADM_OPS_MODULES.map(m=>btn('xadm:ops-hk-'+m.key,icon(m.ic)+'<span>'+esc(m.t)+'</span>','admTab'+(m.key===mod.key?' on':''))).join('')
- const subs=$('#admOpsSubs');if(subs)subs.innerHTML=mod.subs.map(s=>btn('xadm:ops-hs-'+s.key,esc(s.t),'admFilter'+(s.key===sub.key?' on':''))).join('')
+ const subs=$('#admOpsSubs');if(subs){subs.innerHTML=mod.subs.map(s=>btn('xadm:ops-hs-'+s.key,esc(s.t),'admFilter'+(s.key===sub.key?' on':''))).join('');admBindMore(subs.parentElement)}
 }
 function admOpsInit(){
  if(!ADM_OPS_MODULES.some(m=>m.key===admState.opsModule))admState.opsModule='dead'
@@ -1087,12 +1491,46 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-go^="xadm:"]');if(!b)return
  const a=b.dataset.go.slice(5)
  try{
-  if(a==='home'){if(location.pathname==='/admin')return adminPage();location.assign('/admin');return}
+  if(a==='home'){
+   if(location.pathname!=='/admin'||!admState.role||!admState.me){location.assign('/admin');return}
+   if(!admPc()){admState.g=0;admState.cur=null;admState.home=true;return admConsoleMobile()}
+   admTabsInit();admOpenTab(0,'home','首页','home');return
+  }
   if(a==='help'){admState.helpOpen=!admState.helpOpen;const h=$('#admHelp');if(h)h.classList.toggle('on',admState.helpOpen);b.classList.toggle('on',admState.helpOpen);return}
+  if(a==='meMenu'){if(admPc()){admToggleUserDrop();return}return}
+  if(a==='theme'){admCloseUserDrop();admThemeOpen();return}
+  if(a==='profile'||a==='profileAvatar'||a==='profileName'){admCloseUserDrop();admProfileOpen();setTimeout(()=>{const f=$('#admProfileForm');if(!f)return;if(a==='profileAvatar'){const inp=f.querySelector('input[name="avatar"]');if(inp)inp.click()}else if(a==='profileName'){const inp=f.querySelector('input[name="nickname"]');if(inp){inp.focus();inp.select()}}},120);return}
+  if(a==='themeClose'){admThemeClose();return}
+  if(a==='tab'){const id=b.dataset.tabOpen;if(!id)return;if(id!==admState.activeTab)admTabSave();const t=(admState.tabs||[]).find(x=>x.id===id);return admTabGo(t)}
+  if(a==='closetab'){admCloseTab(b.dataset.tabClose||'');return}
+  if(a==='reloadtab'){
+   if(admState.activeTab==='home'){admOverview();return}
+   const t=admTabCur();if(!t)return;if(t.snap)Object.assign(admState,t.snap);admState.tabs=admState.tabs.map(x=>x.id===t.id?{...x,fresh:true}:x);admTabGo(admState.tabs.find(x=>x.id===t.id));return
+  }
+  if(a==='tabopen'){const gi=+(b.dataset.tabGroup??0);return admOpenTab(gi,b.dataset.tabTarget||'',b.dataset.tabTitle||'',b.dataset.tabIcon||'')}
   if(a==='enter')return admConsole()
   if(a==='reload'){if(admState.cur)admRun(admState.cur.p,admState.cur.t);return}
   if(a==='reloadHall'){admState.hallLoaded=false;return admHallLoad()}
-  if(a.startsWith('grp')){admState.g=+a.slice(3);admState.cur=null;return admConsole()}
+  if(a.startsWith('jump')){
+   const gi=+a.slice(4),subs=(admState.groups[gi]&&admSideSubs(admState.groups[gi]))||[],f=subs[0]
+   admSideOpen(gi,true);if(f&&f.go!=='home'&&f.go!=='ov-overview'){admState.cur=null;return admOpenTab(gi,f.go,f.t)}admState.g=gi;admState.cur=null;return admConsole()
+  }
+  if(a.startsWith('grp')){
+   const gi=+a.slice(3)
+   if(matchMedia('(min-width:1024px)').matches){
+    /* PC：腾讯云式多分组展开，点一级只展开/收起，不跳页 */
+    admSideOpen(gi,!admSideIsOpen(gi));admDock();return
+   }
+   admState.g=gi;admState.openGroups=[gi];admState.cur=null;return admConsole()
+  }
+  if(a==='side'){
+   const gi=+(b.closest('.admNavGroup')?.dataset.admGroup??admState.g),t=b.dataset.sideTarget||''
+   const title=(b.querySelector('span')?.textContent||'').trim()
+   admSideOpen(gi,true)
+   if(t==='home'||t==='ov-overview')return admOpenTab(gi,'home','首页','home')
+   admState.cur=null;admState.pendingSide=''
+   return admOpenTab(gi,t,title)
+  }
   if(a.startsWith('hk-')){admState.hallModule=a.slice(3);const m=admHallMod(),subs=admSubsFor(m);admState.hallSub=subs.length?subs[0][0]:'all';admHallRender();return}
   if(a.startsWith('hf-')){admState.hallSub=a.slice(3);admHallRender();return}
   if(a.startsWith('act-')){return admRunAction(a.slice(4))}
@@ -1108,4 +1546,11 @@ document.addEventListener('click',async e=>{
    return openOp(it.p,it.m,{},it.t)
   }
  }catch(err){notice(err.message)}
+})
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.admUserMenu'))admCloseUserDrop()
+ if(e.target.closest('[data-go="logout"]'))admCloseUserDrop()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!dlg.open){admCloseUserDrop();admThemeClose()}
 })

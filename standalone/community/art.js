@@ -13,9 +13,9 @@ dock.hidden=true;dock.classList.remove('admNav');dock.innerHTML='';return
 }
 $('#top').innerHTML=logo()+btn(user?'me':'a0',user?icon('user'):'登录','push round')+btn('notifications',icon('bell'),'round notif'+(typeof unreadCount==='number'&&unreadCount>0?' dot':''))+btn('search',icon('search')+'<span>搜索</span>','primary searchTopBtn')
 let dock=$('nav');dock.hidden=false;dock.classList.remove('admNav')
-if(!dock.children.length)dock.innerHTML='<i></i>'+dockItems.map(([p,t,ic])=>btn('p'+p,icon(ic)+t)).join('')
+if(!dock.children.length)dock.innerHTML='<i></i><div class="dockBrand">'+brand.replace(/starGrad/g,'starGradNav')+'<span>星绒社区<small>XINGRONG COMMUNITY</small></span></div><div class="dockLabel">浏览</div>'+dockItems.map(([p,t,ic])=>btn('p'+p,icon(ic)+t,'dockItem')).join('')+btn('create',icon('plus')+'<span>发布作品</span>','dockCreate')
 let active=Math.max(0,dockItems.findIndex(([p])=>p===page||(p===0&&page===3)));dock.style.setProperty('--index',active)
-dock.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===active);b.setAttribute('aria-current',i===active?'page':'false')})
+dock.querySelectorAll('.dockItem').forEach((b,i)=>{b.classList.toggle('on',i===active);b.setAttribute('aria-current',i===active?'page':'false')})
 }
 let eventMode='calendar',month=new Date(),selectedDay='',eventData=[],eventLoaded=false
 function render(){

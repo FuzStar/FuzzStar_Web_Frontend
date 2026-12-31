@@ -173,16 +173,16 @@ function admUserEnsureIndex(force){
 }
 function admUserTraceHTML(){
  const q=admState.userQuery||''
- return '<div class="admPanel admTracePanel">'
+ return '<div class="admUserTraceGrid"><div class="admTraceSide"><div class="admPanel admTracePanel">'
  +'<div class="admUserSearchHead"><span class="admTypeIcon admTraceIcon">'+icon('barcode')+'</span><div><b>用户 / 工单溯源</b><small>输入用户ID、用户名、昵称、拼音、首字母或工单号，快速定位用户与审核工单</small></div></div>'
  +'<form id="admUserSearchForm" class="admUserSearchForm" autocomplete="off">'
  +'<span class="admUserSearchIcon">'+icon('search')+'</span>'
- +'<input id="admUserSearchInput" name="q" type="search" value="'+esc(q)+'" placeholder="例如：2138… / nl_admin / 王采 / wcf / 工单号" aria-label="用户或工单溯源查询">'
+ +'<input id="admUserSearchInput" name="q" type="search" value="'+esc(q)+'" aria-label="用户或工单溯源查询">'
  +'<button type="submit" class="admSearchBtn">'+icon('search')+'<span>查询</span></button></form>'
  +'<div class="admUserSearchMeta" id="admUserSearchMeta">正在建立索引…</div>'
- +'<div class="admRecent" id="admUserRecent"></div></div>'
- +'<div id="admUserSearchResults" class="admUserResults"></div>'
- +'<div id="admUserProfile"></div>'
+ +'<div class="admRecent" id="admUserRecent"></div></div></div>'
+ +'<div class="admTraceMain"><div id="admUserSearchResults" class="admUserResults"></div>'
+ +'<div id="admUserProfile"></div></div></div>'
 }
 function admUserUpdateTrace(){
  const index=admState.userIndex
@@ -202,7 +202,7 @@ function admUserUpdateTrace(){
 }
 function admUserResultsHTML(){
  const q=admState.userQuery||'';const index=admState.userIndex
- if(!q.trim())return '<div class="admPanel admTraceHint">'+icon('search')+'<b>输入几个字就能查</b><small>支持用户ID、用户名、昵称、全拼（wangcaifang）、拼音首字母（wcf）、拼音片段（cai / fang）以及工单号</small></div>'
+ if(!q.trim())return '<div class="admPanel admTraceHint">'+icon('search')+'<b>输入几个字就能查</b><small>支持用户ID、用户名、昵称、拼音全拼、拼音首字母或片段，以及工单号</small></div>'
  if(!index)return '<div class="empty">'+icon('refreshCw')+'正在建立本地索引…</div>'
  const uHits=index.users.map(u=>{const m=admMatchQuery(q,admUserSearchFields(u));return {u,m}}).filter(x=>x.m.score>0).sort((a,b)=>b.m.score-a.m.score).slice(0,8)
  const oHits=index.orders.map(o=>{const m=admMatchQuery(q,admOrderSearchFields(o));return {o,m}}).filter(x=>x.m.score>0).sort((a,b)=>b.m.score-a.m.score).slice(0,8)

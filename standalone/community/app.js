@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,k=>'&#'+k.charCodeAt(0)+';'),PHONE=()=>matchMedia('(max-width:800px)').matches
+const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,k=>'&#'+k.charCodeAt(0)+';'),PC=()=>matchMedia('(min-width:1024px)').matches,PHONE=()=>!PC()
 const btn=(a,t,c='')=>`<button type="button" data-go="${esc(a)}" class="${c}">${t}</button>`,base='/api/v1/'
 let user=JSON.parse(sessionStorage.getItem('session')||localStorage.getItem('session')||'null'),renew,seq=0,tab=0,page=5,gallery=false,items=[],challenge,ops=[],spec,delay=0
 const nav=['广场','档案','探索','论坛','创作者','发现'],urls=['artworks','fursonas','conventions','forum/topics','creators'],filters=['最新','绘画','兽装摄影','关注'],auth=['login','register','login/otp','password/reset','login/mfa'],titles=['登录星绒','创建账号','验证码登录','重置密码','二次验证']
@@ -154,6 +154,7 @@ function regSkip(){
 dlg.close();load();notice('欢迎，'+(user?.username||''))
 }
 
+function passHeadHTML(head){return '<div class="passHead"><small>星绒社区</small><h2>'+esc(head[0])+'</h2><p>'+esc(head[1])+'</p>'+btn('scan',icon('scan')+'<span class="passQrTxt"><b>扫码登录</b><small>打开星绒 App 扫一扫</small></span>'+icon('chevronRight'),'passQrQuick')+'</div>'}
 function account(n,force){
 n=Number(n)||0
 if(n===1)regState.step=1
@@ -168,7 +169,7 @@ if(dlg.open&&dlg.classList.contains('passDlg')&&dlg.querySelector('.passStage'))
 dlg.setAttribute('aria-label',head[0])
 dlg.classList.toggle('regMode',n===1)
 const headBox=dlg.querySelector('.passHead')
-if(headBox)headBox.innerHTML='<small>星绒社区</small><h2>'+esc(head[0])+'</h2><p>'+esc(head[1])+'</p>'
+if(headBox)headBox.outerHTML=passHeadHTML(head)
 const body=dlg.querySelector('#passBody')
 if(body){body.innerHTML=form;body.scrollTop=0;body.classList.remove('swap');void body.offsetWidth;body.classList.add('swap')}
 dlg.querySelectorAll('.passTab').forEach(t=>t.classList.toggle('on',t.dataset.go===active))
@@ -184,7 +185,7 @@ dlg.setAttribute('aria-label',head[0])
 dlg.innerHTML='<div class="passStage"><div class="passFloat"><div class="passTilt" id="passTilt"><div class="passFlip" id="passFlip">'
 +'<section class="passFace front"><div class="passAura"></div>'+passConstellation()
 +'<div class="passTop"><span class="passBrand">'+passBrandMark()+'XINGRONG</span></div><button type="button" class="passClose" data-go="close" aria-label="关闭">'+icon('close')+'</button>'
-+'<div class="passHead"><small>星绒社区</small><h2>'+esc(head[0])+'</h2><p>'+esc(head[1])+'</p></div>'
++passHeadHTML(head)
 +'<div class="passBody" id="passBody">'+form+'</div>'
 +'<div class="error passError" role="alert"></div>'
 +'<div class="passTabs" role="tablist" aria-label="登录方式">'+tabs+'</div>'
