@@ -356,7 +356,7 @@ function admMgrAsk(title,desc,cb,tone){
  const html='<div class="admAskDesc">'+esc(desc)+'</div><div class="admAskErr error" role="alert"></div><div class="admAskBtns"><button type="button" data-mgr-ask="cancel" class="admAskCancel">取消</button><button type="button" data-mgr-ask="ok" class="'+cls+'">确认</button></div>'
  modal(title,html);dlg.classList.add('admAskDlg')
  let busy=false
- const close=()=>{dlg.removeEventListener('click',handler);if(dlg.open)dlg.close();dlg.classList.remove('admAskDlg')}
+ const close=()=>{dlg.removeEventListener('click',handler);dlg.classList.remove('admAskDlg');if(dlg.open)dlg.close()}
  const handler=async e=>{
   const b=e.target.closest('[data-mgr-ask]');if(!b||!dlg.classList.contains('admAskDlg'))return
   if(b.dataset.mgrAsk==='cancel'){close();return}
@@ -365,6 +365,7 @@ function admMgrAsk(title,desc,cb,tone){
   try{await cb();close()}catch(ex){if(err)err.textContent=(ex&&ex.message)||'操作失败';busy=false;b.disabled=false}
  }
  dlg.addEventListener('click',handler)
+ dlg.addEventListener('close',close,{once:true})
 }
 /* ---------- 表单提交 ---------- */
 async function admMgrSubmit(f){
