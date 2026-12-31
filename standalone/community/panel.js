@@ -149,7 +149,7 @@ start=null
 function meMenuSheet(){
 const top=btn('editIdentity',icon('idcard')+'编辑信息'+icon('chevronRight'),'accountLink')+btn('manageAccount',icon('user')+'账号管理'+icon('chevronRight'),'accountLink')+'<div id="settingsAdminSlot"></div>'
 const rows=[
-['becomeCreator','paw','成为创作者'],['history','history','观看历史'],['comments','comment','我的评论'],['safety','shield','未成年人保护'],
+['becomeCreator','paw','成为创作者'],['history','history','观看历史'],['comments','comment','我的评论'],['copyright','shield','版权投诉'],['conventionCommunity','calendar','会展投稿与认领'],['safety','shield','未成年人保护'],
 ['guide','bookmark','社区规范'],['site','home','回到首页'],user?['logout','logout','退出账号']:['a0','user','登录账号']
 ].map(([a,ic,label])=>btn(a,icon(ic)+label+icon('chevronRight'),'settingRow')).join('')
 modal('我的设置','<div class="settingsList">'+top+'</div><div class="settingsList settingsListSub">'+rows+'</div>')
@@ -2717,7 +2717,7 @@ return Number.isNaN(d.getTime())?'—':d.toLocaleString('zh-CN',{month:'2-digit'
 function manageAccount(){
 modal('账号管理','<div class="accHub">'
 +'<section class="accSec"><div class="accHead"><h3>登录设备</h3><button type="button" class="accLink" data-go="revokeOthers">退出其他设备</button></div><div id="accDevices" class="accList"><div class="empty">加载中…</div></div></section>'
-+'<section class="accSec"><div class="accHead"><h3>安全验证</h3></div><div class="accActions">'+btn('totp',icon('shield')+'两步验证'+icon('chevronRight'),'accountLink')+btn('passkeyBind',icon('fingerprint')+'本机验证'+icon('chevronRight'),'accountLink')+'</div><div id="accPasskeys" class="accList"></div></section>'
++'<section class="accSec"><div class="accHead"><h3>安全验证</h3></div><div class="accActions">'+btn('totp',icon('shield')+'两步验证'+icon('chevronRight'),'accountLink')+btn('recoveryCodes',icon('key')+'恢复码'+icon('chevronRight'),'accountLink')+btn('stepUp',icon('lock')+'敏感操作验证'+icon('chevronRight'),'accountLink')+btn('passkeyBind',icon('fingerprint')+'本机验证'+icon('chevronRight'),'accountLink')+'</div><div id="accPasskeys" class="accList"></div></section>'
 +'</div>')
 dlg.classList.add('fullDlg')
 loadAccountDevices()
@@ -2908,3 +2908,76 @@ d.addEventListener('cancel',e=>{if(d.querySelector('#totpForm[aria-busy=true]'))
 d.addEventListener('close',()=>{if(!d.open&&d.querySelector('#totpPanel'))d.replaceChildren()})
 window.addEventListener('pagehide',()=>{if(d.querySelector('#totpPanel')){d.close();d.replaceChildren()}})
 })
+
+/* ---------- 安全接口：恢复码（status / regenerate / verify）与敏感操作验证（step-up status / verify） ---------- */
+function recoveryPage(){modal('恢复码','<section id="recoveryPanel"><div id="recoveryStatusBox"><p role="status">正在读取恢复码状态…</p></div><div class="accSec"><div class="accHead"><h3>重新生成恢复码</h3></div><form id="recoveryRegenForm" autocomplete="off"><p>重新生成后，旧恢复码会立即全部失效。请确认当前密码或动态口令以完成安全验证。</p><label>当前密码（可选）<input type="password" name="password" maxlength="128" autocomplete="current-password"></label><label>动态口令或恢复码（可选）<input name="totpCode" maxlength="64" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"></label><button class="primary" type="submit">重新生成恢复码</button></form><div id="recoveryCodesBox"></div></div><div class="accSec"><div class="accHead"><h3>验证并消费恢复码</h3></div><form id="recoveryVerifyForm" autocomplete="off"><label>恢复码<input name="code" required maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 XXXXX-XXXXX-…"></label><button class="primary" type="submit">验证恢复码</button><small>验证成功会消耗该恢复码，每个恢复码只能使用一次。</small></form></div><div class="accActions">'+btn('refreshRecovery',icon('refreshCw')+'刷新恢复码状态','link')+'</div></section>');dlg.classList.add('fullDlg');loadRecoveryStatus()}
+async function loadRecoveryStatus(){
+const box=$('#recoveryStatusBox');if(!box)return
+try{
+const s=await api('auth/recovery-codes/status')||{}
+const total=Number(s.totalCount??0),unused=Number(s.unusedCount??0),hints=Array.isArray(s.unusedHints)?s.unusedHints:[]
+if(!box.isConnected)return
+box.innerHTML='<div class="accSec"><div class="accHead"><h3>恢复码状态</h3></div><p>剩余 <b>'+esc(String(unused))+'</b> / '+esc(String(total))+' 个可用恢复码'+(s.configuredLength?'，每组长度 '+esc(String(s.configuredLength)):'')+'。</p>'+(hints.length?'<div class="recoveryList">'+hints.map(c=>'<code>'+esc(c)+'</code>').join('')+'</div><small>仅显示脱敏提示；完整恢复码只在生成时展示一次。</small>':'<p>当前没有可用的恢复码，可以在下方重新生成。</p>')+'</div>'
+}catch(e){if(box.isConnected)box.innerHTML='<div class="accSec"><p>恢复码状态读取失败：'+esc(e.message)+'</p></div>'}
+}
+async function submitRecoveryRegen(f){
+const password=f.elements.password?.value||'',totpCode=f.elements.totpCode?.value.trim()||''
+const body={};if(password)body.password=password;if(totpCode)body.totpCode=totpCode
+const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+try{
+const codes=await api('auth/recovery-codes/regenerate','post',body)
+if(!f.isConnected)return
+const box=$('#recoveryCodesBox')
+if(box)box.innerHTML='<div class="accSec"><div class="accHead"><h3>新的恢复码</h3></div><p>请立即保存到安全的地方；离开本页后不再完整显示。</p><div class="recoveryList">'+(Array.isArray(codes)?codes:[]).map(c=>'<code>'+esc(c)+'</code>').join('')+'</div><button type="button" class="link" data-go="copyRecoveryCodes">复制全部恢复码</button></div>'
+notice('恢复码已重新生成，旧恢复码已失效',true);loadRecoveryStatus()
+}catch(e){notice(secErrText(e,'恢复码生成失败'))}
+finally{if(btnEl)btnEl.disabled=false}
+}
+async function submitRecoveryVerify(f){
+const code=f.elements.code?.value.trim()||'';if(!code)return notice('请输入恢复码')
+const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+try{
+const r=await api('auth/recovery-codes/verify','post',{code})
+if(!f.isConnected)return
+notice(r?.verified===true?'恢复码有效，已消费':'恢复码验证未通过',r?.verified===true)
+if(r?.verified===true){f.reset();loadRecoveryStatus()}
+}catch(e){notice(secErrText(e,'恢复码验证失败'))}
+finally{if(btnEl)btnEl.disabled=false}
+}
+async function copyRecoveryCodes(b){
+const codes=[...document.querySelectorAll('#recoveryCodesBox .recoveryList code')].map(x=>x.textContent)
+if(!codes.length)return
+try{await navigator.clipboard.writeText(codes.join('\n'));b.textContent='已复制恢复码'}catch{b.textContent='请长按恢复码手动复制'}
+}
+function stepUpPage(){modal('敏感操作验证','<section id="stepUpPanel"><div id="stepUpStatusBox"><p role="status">正在读取验证状态…</p></div><div class="accSec"><div class="accHead"><h3>验证身份</h3></div><form id="stepUpForm" autocomplete="off"><p>敏感操作需要短时间内重新验证身份。输入当前密码或验证器中的动态口令即可解锁。</p><label>当前密码（可选）<input type="password" name="password" maxlength="256" autocomplete="current-password"></label><label>动态口令（可选）<input name="totpCode" maxlength="64" autocomplete="one-time-code" inputmode="numeric" autocapitalize="off" spellcheck="false"></label><button class="primary" type="submit">验证并解锁</button></form></div><div id="stepUpResultBox"></div><div class="accActions">'+btn('refreshStepUp',icon('refreshCw')+'刷新验证状态','link')+'</div></section>');dlg.classList.add('fullDlg');loadStepUpStatus()}
+async function loadStepUpStatus(){
+const box=$('#stepUpStatusBox');if(!box)return
+try{
+const s=await api('auth/step-up/status')||{}
+if(!box.isConnected)return
+box.innerHTML='<div class="accSec"><div class="accHead"><h3>当前状态</h3></div><p>'+(s.active===true?'<b>已验证</b>：敏感操作已解锁，仍在有效期内。':'<b>未验证</b>：当前没有有效的敏感操作授权。')+'</p></div>'
+}catch(e){if(box.isConnected)box.innerHTML='<div class="accSec"><p>验证状态读取失败：'+esc(e.message)+'</p></div>'}
+}
+async function submitStepUp(f){
+const password=f.elements.password?.value||'',totpCode=f.elements.totpCode?.value.trim()||''
+if(!password&&!totpCode)return notice('请输入当前密码或动态口令')
+const body={};if(password)body.password=password;if(totpCode)body.totpCode=totpCode
+const btnEl=f.querySelector('button.primary');if(btnEl)btnEl.disabled=true
+try{
+const r=await api('auth/step-up','post',body)||{}
+if(!f.isConnected)return
+const box=$('#stepUpResultBox')
+if(box)box.innerHTML='<div class="accSec"><div class="accHead"><h3>验证成功</h3></div><p>方式：'+esc(r.method==='TOTP'?'动态口令':'密码')+'，有效期 '+esc(String(r.ttlSeconds??'—'))+' 秒'+(r.expiresAt?'，到期时间 '+esc(accWhen(r.expiresAt)):'')+'。</p></div>'
+notice('敏感操作验证已通过',true);f.reset();loadStepUpStatus()
+}catch(e){notice(secErrText(e,'验证失败'))}
+finally{if(btnEl)btnEl.disabled=false}
+}
+function secErrText(e,fallback){
+ const m=String(e?.message||'')
+ if(e?.status===429||/too many|frequent/i.test(m))return '尝试过于频繁，请稍后再试。'
+ if(/step-up verification failed/i.test(m))return '敏感操作验证失败，请检查当前密码或动态口令。'
+ if(/step-up verification required|recent totp step-up/i.test(m))return '此操作需要敏感操作验证：请输入当前密码或动态口令后重试。'
+ if(/invalid or already used recovery code/i.test(m))return '恢复码无效或已被使用。'
+ if(/invalid totp or recovery code/i.test(m))return '动态口令或恢复码无效。'
+ return m||fallback
+}
