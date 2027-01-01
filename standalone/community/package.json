@@ -1,0 +1,19 @@
+{
+  "name": "3007out",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node verify.cjs && node check-species.cjs && node check-feed.cjs && node check-mfa.cjs && node check-inbox.cjs && node check-credits.cjs && node check-batch.cjs && node check-batch2.cjs",
+    "start": "node server.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "lucide": "^1.96.0",
+    "playwright": "^1.66.1",
+    "qrcode-generator": "^2.0.4"
+  }
+}
