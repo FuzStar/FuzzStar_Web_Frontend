@@ -31,8 +31,15 @@ async function submit() {
       })
       toast.add({ title: '星图已点亮，欢迎加入', color: 'success' })
     }
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-    await router.push(redirect.startsWith('/') ? redirect : '/')
+    const rawRedirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const redirect =
+      rawRedirect.startsWith('/') &&
+      !rawRedirect.startsWith('//') &&
+      rawRedirect.length <= 512 &&
+      !/[\u0000-\u001f\u007f\\]/.test(rawRedirect)
+        ? rawRedirect
+        : '/'
+    await router.push(redirect)
   } catch (error) {
     toast.add({ title: mode.value === 'login' ? '登录失败' : '注册失败', description: (error as Error).message, color: 'error' })
   } finally {

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { NotificationView } from '~/types/api'
-import { demoNotifications } from '~/composables/useDemo'
+import { demoNotifications, demoFallbackEnabled } from '~/composables/useDemo'
 
 const auth = useAuthStore()
 const toast = useToast()
 const items = ref<NotificationView[]>([])
 const loading = ref(true)
 const demoMode = ref(false)
+const loadError = ref('')
 const filter = ref<'all' | 'unread'>('all')
 
 const icon: Record<string, string> = {
@@ -21,13 +22,20 @@ const icon: Record<string, string> = {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const { get } = useApi()
     items.value = await get<NotificationView[]>('/api/notifications')
     demoMode.value = false
-  } catch {
-    items.value = demoNotifications
-    demoMode.value = true
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      items.value = demoNotifications
+      demoMode.value = true
+    } else {
+      items.value = []
+      demoMode.value = false
+      loadError.value = (error as Error).message || '通知加载失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
   }
@@ -55,6 +63,14 @@ async function markAll() {
 }
 
 const visible = computed(() => filter.value === 'unread' ? items.value.filter(n => !n.read) : items.value)
+
+function safeNotificationLink(link?: string | null) {
+  if (typeof link !== 'string') return '/notifications'
+  if (!link.startsWith('/') || link.startsWith('//') || link.length > 512 || /[\u0000-\u001f\u007f\\]/.test(link)) {
+    return '/notifications'
+  }
+  return link
+}
 
 onMounted(() => { auth.hydrate(); load() })
 </script>
@@ -84,10 +100,11 @@ onMounted(() => { auth.hydrate(); load() })
         <div v-for="i in 4" :key="i" class="h-20 animate-pulse rounded-xl bg-[var(--veil)]" />
       </div>
       <template v-else>
+        <div v-if="loadError" class="ink-panel px-6 py-12 text-center text-xs muted">{{ loadError }}</div>
         <NuxtLink
           v-for="n in visible"
           :key="n.id"
-          :to="n.link || ''"
+          :to="safeNotificationLink(n.link)"
           class="ink-panel flex items-start gap-4 px-5 py-4 tactile"
           :class="n.id % 2 === 0 ? 'ink-panel--flip' : ''"
           @click="markRead(n.id)"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FeedItem, CommentView } from '~/types/api'
-import { demoPosts } from '~/composables/useDemo'
+import { demoPosts, demoFallbackEnabled } from '~/composables/useDemo'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -12,21 +12,30 @@ const text = ref('')
 const busy = ref(false)
 const loading = ref(true)
 const demoMode = ref(false)
+const loadError = ref('')
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const { get } = useApi()
     post.value = await get<FeedItem>(`/api/posts/${postId.value}`)
     comments.value = await get<CommentView[]>(`/api/posts/${postId.value}/comments`)
     demoMode.value = false
-  } catch {
-    post.value = demoPosts.find(p => p.postId === postId.value) || demoPosts[0]!
-    comments.value = [
-      { id: 1, postId: 8801, userId: 102, username: 'ink_wolf', nickname: '墨狼', content: '这个冷绿真的好看，像凌晨的湿地。', likeCount: 6, createdAt: '2026-12-05T09:40:00' },
-      { id: 2, postId: 8801, userId: 103, username: 'saffron_cat', nickname: '藏红花猫', content: '想要同款配色参数！', likeCount: 2, createdAt: '2026-12-05T10:12:00' }
-    ]
-    demoMode.value = true
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      post.value = demoPosts.find(p => p.postId === postId.value) || demoPosts[0]!
+      comments.value = [
+        { id: 1, postId: 8801, userId: 102, username: 'ink_wolf', nickname: '墨狼', content: '这个冷绿真的好看，像凌晨的湿地。', likeCount: 6, createdAt: '2026-12-05T09:40:00' },
+        { id: 2, postId: 8801, userId: 103, username: 'saffron_cat', nickname: '藏红花猫', content: '想要同款配色参数！', likeCount: 2, createdAt: '2026-12-05T10:12:00' }
+      ]
+      demoMode.value = true
+    } else {
+      post.value = null
+      comments.value = []
+      demoMode.value = false
+      loadError.value = (error as Error).message || '动态加载失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
   }
@@ -74,6 +83,10 @@ onMounted(() => { auth.hydrate(); load() })
     </NuxtLink>
 
     <div v-if="loading" class="h-80 animate-pulse rounded-2xl bg-[var(--veil)]" />
+    <div v-else-if="loadError">
+      <LoadError :message="loadError" />
+      <div class="mt-4 text-center"><UButton variant="outline" size="sm" @click="load">重新加载</UButton></div>
+    </div>
     <template v-else-if="post">
       <PostCard :post="post" :demo="demoMode" @like="like" @comment="() => {}" @react="() => {}" />
 

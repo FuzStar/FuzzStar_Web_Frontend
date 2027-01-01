@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SectionView, TopicSummary } from '~/types/api'
-import { demoSections, demoTopics } from '~/composables/useDemo'
+import { demoSections, demoTopics, demoFallbackEnabled } from '~/composables/useDemo'
 
 const route = useRoute()
 const router = useRouter()
@@ -11,11 +11,13 @@ const topics = ref<TopicSummary[]>([])
 const active = ref(Number(route.query.section ?? 0))
 const loading = ref(true)
 const demoMode = ref(false)
+const loadError = ref('')
 const showCreate = ref(false)
 const form = reactive({ sectionId: 0, title: '', content: '', tags: '' })
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const { get } = useApi()
     sections.value = await get<SectionView[]>('/api/forum/sections')
@@ -25,10 +27,17 @@ async function load() {
     topics.value = pages.flatMap(p => [...p.pinned, ...p.items]).sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     demoMode.value = false
-  } catch {
-    sections.value = demoSections
-    topics.value = demoTopics
-    demoMode.value = true
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      sections.value = demoSections
+      topics.value = demoTopics
+      demoMode.value = true
+    } else {
+      sections.value = []
+      topics.value = []
+      demoMode.value = false
+      loadError.value = (error as Error).message || '论坛加载失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
   }
@@ -136,7 +145,7 @@ onMounted(() => {
           </div>
           <TopicRow v-for="(t, i) in filtered" :key="t.id" :topic="t" :index="i" />
           <div v-if="!filtered.length && !loading" class="px-6 py-16 text-center text-xs muted">
-            这条轨道还没有人留下痕迹。
+            {{ loadError || '这条轨道还没有人留下痕迹。' }}
           </div>
         </div>
       </section>

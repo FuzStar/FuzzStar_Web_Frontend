@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TopicDetail, ReplyView } from '~/types/api'
+import { demoFallbackEnabled } from '~/composables/useDemo'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -12,6 +13,7 @@ const replyText = ref('')
 const replyTo = ref<number | null>(null)
 const busy = ref(false)
 const demoMode = ref(false)
+const loadError = ref('')
 const bookmarked = ref(false)
 
 const demoDetail: TopicDetail = {
@@ -29,19 +31,36 @@ const demoReplies: ReplyView[] = [
 ]
 
 const html = computed(() => renderMarkdown(topic.value?.contentMd))
-const canAccept = computed(() => auth.isLogged && (auth.userId === topic.value?.authorId || auth.isLogged))
+// 仅主题作者本人可采纳/取消采纳，普通登录用户没有该权限
+const canAccept = computed(() => auth.isLogged && auth.userId > 0 && topic.value?.authorId === auth.userId)
 
 async function load() {
   loading.value = true
+  loadError.value = ''
+  if (!Number.isFinite(topicId.value) || topicId.value <= 0) {
+    topic.value = null
+    replies.value = []
+    loading.value = false
+    demoMode.value = false
+    loadError.value = '无效的主题编号。'
+    return
+  }
   try {
     const { get } = useApi()
     topic.value = await get<TopicDetail>(`/api/forum/topics/${topicId.value}`)
     replies.value = await get<ReplyView[]>(`/api/forum/topics/${topicId.value}/replies`)
     demoMode.value = false
-  } catch {
-    topic.value = demoDetail
-    replies.value = demoReplies
-    demoMode.value = true
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      topic.value = demoDetail
+      replies.value = demoReplies
+      demoMode.value = true
+    } else {
+      topic.value = null
+      replies.value = []
+      demoMode.value = false
+      loadError.value = (error as Error).message || '主题加载失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
   }
@@ -52,7 +71,7 @@ async function sendReply() {
     toast.add({ title: '登录后才能回复', color: 'warning' })
     return
   }
-  if (!replyText.value.trim()) return
+  if (!replyText.value.trim() || demoMode.value) return
   busy.value = true
   try {
     const { post } = useApi()
@@ -73,6 +92,7 @@ async function sendReply() {
 }
 
 async function accept(reply: ReplyView) {
+  if (!canAccept.value || demoMode.value) return
   try {
     const { put, del } = useApi()
     if (reply.accepted) {
@@ -89,7 +109,7 @@ async function accept(reply: ReplyView) {
 }
 
 async function toggleBookmark() {
-  if (!auth.isLogged) return
+  if (!auth.isLogged || demoMode.value) return
   try {
     const { post } = useApi()
     const res = await post<{ bookmarked: boolean }>(`/api/forum/topics/${topicId.value}/bookmark`)
@@ -104,6 +124,13 @@ onMounted(() => { auth.hydrate(); load() })
   <div v-if="loading" class="space-y-4">
     <div class="h-12 w-2/3 animate-pulse rounded-lg bg-[var(--veil)]" />
     <div class="h-64 animate-pulse rounded-2xl bg-[var(--veil)]" />
+  </div>
+
+  <div v-else-if="loadError" class="mx-auto max-w-4xl">
+    <LoadError :message="loadError" />
+    <div class="mt-4 text-center">
+      <UButton variant="outline" size="sm" @click="load">重新加载</UButton>
+    </div>
   </div>
 
   <div v-else-if="topic" class="mx-auto max-w-4xl">

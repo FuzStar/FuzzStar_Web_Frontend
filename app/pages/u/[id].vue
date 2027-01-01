@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ProfileView, FeedItem } from '~/types/api'
-import { demoPosts } from '~/composables/useDemo'
+import { demoPosts, demoFallbackEnabled } from '~/composables/useDemo'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -11,27 +11,37 @@ const posts = ref<FeedItem[]>([])
 const stats = ref({ followers: 0, following: 0 })
 const loading = ref(true)
 const demoMode = ref(false)
+const loadError = ref('')
 const showEdit = ref(false)
 const editForm = reactive({ species: '', furColors: '', gender: '', backstory: '' })
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const { get } = useApi()
     profile.value = await get<ProfileView>(`/api/profile/${userId.value}`)
     posts.value = await get<FeedItem[]>(`/api/users/${userId.value}/posts`)
     stats.value = await get<{ followers: number, following: number }>(`/api/users/${userId.value}/follow-stats`)
     demoMode.value = false
-  } catch {
-    profile.value = {
-      userId: userId.value, username: 'moss_fox', nickname: '苔原狐', species: '赤狐',
-      furColors: ['苔原绿', '暮蓝'], gender: '未设定',
-      backstory: '在城郊湿地长大的狐狸。喜欢凌晨散步、收集霜花，以及把没说完的话画进速写本。',
-      avatarUrl: null, privacy: 0, updatedAt: '2026-12-05T10:00:00'
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      profile.value = {
+        userId: userId.value, username: 'moss_fox', nickname: '苔原狐', species: '赤狐',
+        furColors: ['苔原绿', '暮蓝'], gender: '未设定',
+        backstory: '在城郊湿地长大的狐狸。喜欢凌晨散步、收集霜花，以及把没说完的话画进速写本。',
+        avatarUrl: null, privacy: 0, updatedAt: '2026-12-05T10:00:00'
+      }
+      posts.value = demoPosts.slice(0, 2)
+      stats.value = { followers: 128, following: 64 }
+      demoMode.value = true
+    } else {
+      profile.value = null
+      posts.value = []
+      stats.value = { followers: 0, following: 0 }
+      demoMode.value = false
+      loadError.value = (error as Error).message || '主页加载失败，请稍后重试。'
     }
-    posts.value = demoPosts.slice(0, 2)
-    stats.value = { followers: 128, following: 64 }
-    demoMode.value = true
   } finally {
     loading.value = false
   }
@@ -89,6 +99,10 @@ watch(profile, (p) => {
 
 <template>
   <div v-if="loading" class="h-96 animate-pulse rounded-2xl bg-[var(--veil)]" />
+  <div v-else-if="loadError">
+    <LoadError :message="loadError" />
+    <div class="mt-4 text-center"><UButton variant="outline" size="sm" @click="load">重新加载</UButton></div>
+  </div>
 
   <div v-else-if="profile" class="space-y-10">
     <section class="relative overflow-hidden rounded-[4px_28px_4px_28px] border hairline bg-[linear-gradient(120deg,rgba(155,140,255,.14),rgba(255,184,107,.06)_55%,transparent)] px-6 py-10 sm:px-10">

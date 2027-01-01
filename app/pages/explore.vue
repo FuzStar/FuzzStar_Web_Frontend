@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SearchResp } from '~/types/api'
+import { demoFallbackEnabled } from '~/composables/useDemo'
 
 const route = useRoute()
 const router = useRouter()
@@ -10,6 +11,7 @@ const results = ref<SearchResp>({ topics: [], replies: [], posts: [] })
 const loading = ref(false)
 const searched = ref(false)
 const demoMode = ref(false)
+const loadError = ref('')
 const limit = ref(20)
 
 const demoResults: SearchResp = {
@@ -54,6 +56,7 @@ async function search() {
   if (!q.value.trim()) return
   loading.value = true
   searched.value = true
+  loadError.value = ''
   try {
     const { get } = useApi()
     const data = await get<SearchResp>('/api/search', {
@@ -64,9 +67,15 @@ async function search() {
     results.value = data
     demoMode.value = false
     router.replace({ query: { q: q.value.trim() } })
-  } catch {
-    results.value = demoResults
-    demoMode.value = true
+  } catch (error) {
+    if (demoFallbackEnabled()) {
+      results.value = demoResults
+      demoMode.value = true
+    } else {
+      results.value = { topics: [], replies: [], posts: [] }
+      demoMode.value = false
+      loadError.value = (error as Error).message || '搜索失败，请稍后重试。'
+    }
   } finally {
     loading.value = false
   }
@@ -126,6 +135,7 @@ onMounted(() => { auth.hydrate(); if (q.value) search() })
     </div>
 
     <div v-else class="mt-12 space-y-10">
+      <div v-if="loadError" class="ink-panel px-6 py-12 text-center text-xs muted">{{ loadError }}</div>
       <section v-if="results.topics.length && (type === 'all' || type === 'topic')">
         <div class="star-divider mb-5">TOPICS · {{ results.topics.length }}</div>
         <div class="space-y-3">

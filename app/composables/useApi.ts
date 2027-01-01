@@ -13,6 +13,10 @@ export function useApi() {
   const auth = useAuthStore()
 
   async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    // 只允许站内相对路径，避免把 Bearer 令牌误带往外部地址
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
+      throw new Error('非法请求路径')
+    }
     const headers: Record<string, string> = {}
     if ((options.auth ?? true) && auth.accessToken) {
       headers.Authorization = `Bearer ${auth.accessToken}`
